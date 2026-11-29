@@ -1012,16 +1012,38 @@ assert.deepEqual(fadedN.slice(0, 4).map(n => n.pitch.replace(/[+-]/g, "")), ["A"
 assert.deepEqual(fadedN.slice(0, 4).map(n => n.beats), [1, 1, 1, 1]);
 
 
-// Beautiful In White: Betacustic beginner sheet (Musicnotes
-// MN0235833, C major, 4/4, q=100), page-1 preview (24 bars,
-// lettered heads). Eight whole-note bars open it (one note
-// per bar, no stems); bar 7 is a dotted half + quarter.
-// The verse strain repeats with variations: bars 17-20
-// restate bars 9-12. Quarter rests opening bars 11, 13, 15,
-// 19, 21 and 23 are dropped (the app has no rests).
+// Beautiful In White: Andrew888 MuseScore arrangement (scores/833771,
+// C major bars 1-41 -> D major bars 42-65 -> A major bars 66-71, 4/4,
+// q=120 in doubled values, 71 played bars = 284 beats). Inline
+// accidentals F#5, G#5, C#5 and bar 55 F5 natural; lyrics omitted per D2.
+// Range C4-A5 fits natively on Gigglescape without folding.
+const biwTune = api.TUNES.find(x => x.id === "beautifulinwhite");
+assert.equal(biwTune.bpm, 120);
+assert.deepEqual(biwTune.meter, [4, 4]);
+assert.ok(!biwTune.pickup, "beautifulinwhite must not have pickup");
+assert.ok(!biwTune.barMeters, "beautifulinwhite must not have barMeters");
+assert.equal(biwTune.casio.startKey, 17);
+assert.equal(biwTune.casio.lines.length, 71);
+assert.ok(biwTune.casio.lines.every(l => l[1] === ""), "beautifulinwhite must omit lyrics");
+assert.ok(biwTune.source && biwTune.source.includes("Andrew888") && biwTune.source.includes("833771"),
+  "beautifulinwhite source must attribute Andrew888 MuseScore 833771");
+assert.equal(biwTune.casio.lines[0][0], "E5:2 D5:2");
+assert.equal(biwTune.casio.lines[38][0], "R:1 D5:1 F#5:1 E5:1");
+assert.equal(biwTune.casio.lines[41][0], "D5:1 E5:1 F#5:1.5 G5:0.5");
+assert.equal(biwTune.casio.lines[42][0], "A5:1 G5:1 F#5:1 E5:1");
+assert.equal(biwTune.casio.lines[47][0], "R:1 D5:0.5 E5:0.5 D5:1 E5:1");
+assert.equal(biwTune.casio.lines[54][0], "R:1 D5:1 F5:1 E5:1");
+assert.equal(biwTune.casio.lines[65][0], "G#5:1.5 E5:0.5 D5:2");
+assert.equal(biwTune.casio.lines[69][0], "D5:1 E5:1 F#5:1.5 G#5:0.5");
+assert.equal(biwTune.casio.lines[70][0], "C#5:4");
+const biwSeq = api.buildSequence(biwTune.casio, "casio");
+assert.equal(biwSeq.reduce((s, e) => s + e.beats, 0), 284);
 const beautifulinwhiteN = gigTokens("beautifulinwhite");
-assert.deepEqual(beautifulinwhiteN.slice(0, 3).map(n => n.pitch.replace(/[+-]/g, "")), ["E", "D", "C"]);
-assert.deepEqual(beautifulinwhiteN.slice(0, 3).map(n => n.beats), [4, 4, 4]);
+assert.deepEqual(beautifulinwhiteN.slice(0, 4).map(n => n.pitch.replace(/[+-]/g, "")), ["E", "D", "E", "D"]);
+assert.deepEqual(beautifulinwhiteN.slice(0, 4).map(n => n.beats), [2, 2, 2, 2]);
+assert.equal(beautifulinwhiteN[0].key, 10, "Beautiful In White Gigglescape must start on E5 (key 10)");
+assert.ok(!api.generateGigVariant(biwTune).start.includes("fold"),
+  "Beautiful In White C4-A5 fits on Gigglescape without octave folding");
 
 
 // Someone Like You: Betacustic beginner sheet (Musicnotes
