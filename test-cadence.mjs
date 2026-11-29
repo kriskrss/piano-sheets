@@ -349,12 +349,34 @@ assert.equal(ml[8].beats, 2, "Married Life C+ is a half note before its unfolded
 const mlAll = gigAllTokens("marriedlife");
 assert.deepEqual(mlAll.slice(11, 13).map(n => [n.kind, n.beats]), [["note", 2], ["rest", 0.5]]);
 
-// My Heart Will Go On: Betacustic beginner sheet (Musicnotes MN0226803,
-// F major, 4/4, q=70): dotted-quarter + eighth F figure opens each
-// verse line; rests folded into the preceding hold.
-const mh = gigTokens("myheartwillgoon");
-assert.deepEqual(mh.slice(0, 4).map(n => n.pitch.replace(/[+-]/g, "")), ["F","F","F","F"]);
-assert.deepEqual(mh.slice(0, 4).map(n => n.beats), [1.5,0.5,1,1]);
+// My Heart Will Go On: sim10 Beginner arrangement (MuseScore scores/5128232,
+// F major modulating to D major, 4/4, q=76, 78 played lines / 304 beats).
+// Irregular intro bars (2,3,1,3) and Pont bar (line 56 / idx 55 = 3) in barMeters.
+const mhTune = api.TUNES.find(x => x.id === "myheartwillgoon");
+assert.equal(mhTune.bpm, 76);
+assert.deepEqual(mhTune.meter, [4, 4]);
+assert.deepEqual(mhTune.barMeters, { 0: 2, 1: 3, 2: 1, 3: 3, 55: 3 });
+assert.equal(mhTune.casio.startKey, 13);
+assert.equal(mhTune.casio.lines.length, 78);
+assert.ok(mhTune.source && mhTune.source.includes("sim10") && mhTune.source.includes("5128232"),
+  "myheartwillgoon source must attribute sim10 MuseScore 5128232");
+const mhAll = casioAllTokens("myheartwillgoon");
+assert.deepEqual(mhAll[0], { kind: "rest", pitch: "R", beats: 1, key: null, tied: false });
+const mh = casioTokens("myheartwillgoon");
+assert.deepEqual(mh.slice(0, 2).map(n => n.pitch), ["A4","G4"]);
+assert.deepEqual(mh.slice(0, 2).map(n => n.beats), [0.5,0.5]);
+assert.ok(mhTune.casio.lines[6][0].includes("C5:0.25 Bb4:0.25 A4:0.25 G4:0.25"), "L7 sixteenth turn");
+assert.equal(mhTune.casio.lines[16][0], "C4:0.5 D4:0.5 E4:0.5 F4:0.5 G4:0.5 A4:0.5 Bb4:0.5 C5:0.5");
+assert.equal(mhTune.casio.lines[17][0], "F5:1.5 A5:0.5 G5:1 F5:1", "L18 octave-up verse");
+assert.equal(mhTune.casio.lines[55][0], "G4:1 R:1 Bb4:0.5 C5:0.5", "L56 Pont 3-beat bar");
+assert.equal(mhTune.casio.lines[60][0], "E5:2 D5:1 C#5:0.5 B4:0.5~");
+const mhSeq = api.buildSequence(mhTune.casio, "casio");
+assert.equal(mhSeq.reduce((s, e) => s + e.beats, 0), 304);
+const mhTieL61 = mhSeq.find(e => e.lineIdx === 60 && e.tied);
+assert.equal(mhTieL61.totalBeats, 2.5, "L61 B4:0.5~ must tie across barline into L62 B4:2");
+assert.deepEqual(mhTune.casio.lines.slice(-4).map(l => l[0]), ["A4:4","A4:4","A4:4","R:4"]);
+const mhGig = gigTokens("myheartwillgoon");
+assert.equal(mhGig[0].key, 6, "My Heart Will Go On Gigglescape starts on A4 (key 6)");
 
 // Pink Panther: Musicnotes MN0221798 (E minor, 4/4, bars 0-11 verified
 // from video reading; page 2 / bars 12+ remain unread so chip stays):
@@ -1237,7 +1259,7 @@ for (const tid of ["interstellar","pinkpanther","bloodymary","allofme","miraculo
   const seq = api.buildSequence(t.casio, "casio");
   assert.ok(seq.some(e => e.kind === "rest"), `${tid} must contain restored rest tokens`);
 }
-for (const tid of ["interstellar","pinkpanther","oceans","rewritethestars","toxic","tryeverything","allisfound","shallow","godzilla","leanonme","showyourself"]) {
+for (const tid of ["interstellar","myheartwillgoon","pinkpanther","oceans","rewritethestars","toxic","tryeverything","allisfound","shallow","godzilla","leanonme","showyourself"]) {
   const t = api.TUNES.find(x => x.id === tid);
   const seq = api.buildSequence(t.casio, "casio");
   assert.ok(seq.some(e => e.tiedContinuation), `${tid} must contain merged cross-bar ties`);
