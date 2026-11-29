@@ -178,14 +178,33 @@ for (const id of ["interstellar","hedwig","twinkle","mary","hotcross","oldmac","
   assert.ok(notes.every(n => n.beats > 0 && n.beats <= 12), `${id}: beats out of range`);
 }
 
-// Interstellar (Gigglescape): notes span two octaves, so every note must pin
-// its white key explicitly. The anchor E is the 10th white key (per the tune's
-// own instructions); pattern notes sit below it, the turn above it. Without
-// @key the player guessed the octave per note and the melody drifted.
+// Interstellar: Matteo248 easy piano arrangement (MuseScore scores/11618530,
+// C major / A minor, 3/4, q=90, 51 bars / 153 beats). Upper-voice reduction on
+// octave chords (bars 35-37, 49-51); notes above C6 fold down on Gigglescape.
+const interTune = api.TUNES.find(x => x.id === "interstellar");
+assert.equal(interTune.bpm, 90);
+assert.deepEqual(interTune.meter, [3, 4]);
+assert.equal(interTune.casio.startKey, 10);
+assert.equal(interTune.casio.lines.length, 51);
+assert.ok(!interTune.casio.twoHands, "interstellar twoHands must be removed");
+assert.ok(interTune.source && interTune.source.includes("Matteo248") && interTune.source.includes("11618530"),
+  "interstellar source must attribute Matteo248 MuseScore 11618530");
+const interCasio = casioTokens("interstellar");
+assert.deepEqual(interCasio.slice(0, 6).map(n => n.pitch), ["E4","C4","E4","C4","E4","C4"]);
+assert.deepEqual(interCasio.slice(0, 6).map(n => n.beats), [0.5,0.5,0.5,0.5,0.5,0.5]);
+assert.equal(interTune.casio.lines[10][0], "A4:1 E5:2");
+const interSeq = api.buildSequence(interTune.casio, "casio");
+assert.equal(interSeq.reduce((s, e) => s + e.beats, 0), 153);
+const interE5Tie = interSeq.find(e => e.lineIdx === 34 && e.kind === "note");
+assert.equal(interE5Tie.totalBeats, 8, "bars 35-37 E5 tie chain must total 8 beats");
+assert.ok(interSeq.some(e => e.lineIdx === 36 && e.kind === "rest" && e.beats === 1), "bar 37 must have R:1 rest");
+assert.ok(interSeq.some(e => e.lineIdx === 37 && e.beats === 0.25), "bar 38+ must contain 0.25 sixteenths");
+const interE6Tie = interSeq.find(e => e.lineIdx === 48 && e.kind === "note" && e.midi === 88);
+assert.equal(interE6Tie.totalBeats, 7.5, "bars 49-51 E6 tie chain must total 7.5 beats");
 const inter = gigTokens("interstellar");
-assert.deepEqual(inter.slice(0, 24).map(n => n.key),
-  [4,6,10,6,10, 5,7,10,7,10, 6,8,10,8,10, 5,9,10,9,10, 11,12,13,12],
-  "Interstellar Gigglescape notes must pin keys 4-13 with E on key 10");
+assert.equal(inter[0].key, 3, "Interstellar Gigglescape must start on E4 (key 3)");
+assert.ok(api.generateGigVariant(interTune).start.includes("above the board's highest C"),
+  "Interstellar Gigglescape start must note high-note folding");
 assert.ok(html.includes("function tokenKey"), "missing tokenKey parser for @key pins");
 
 // Hedwig: re-encoded from Stefan Lechner's easy arrangement
@@ -1156,12 +1175,12 @@ assert.equal(api.tokenBeats("R"), 1);
   assert.ok(restFirstLabel === "Starts on C4" || restFirstLabel === "Starts on C");
 }
 
-// Bar-sum validation across TUNES (64 complete tunes pass strict bar-sum checks)
+// Bar-sum validation across TUNES (65 complete tunes pass strict bar-sum checks)
 const NEEDS_SOURCE_CHECK = new Set([
   "rememberme","someonelikeyou","whatawonderfulworld"
 ]);
 const LEGACY_UNMETERED = new Set([
-  "interstellar","mary","oldmac","londonbridge","rowboat","wheels",
+  "mary","oldmac","londonbridge","rowboat","wheels",
   "sleeping","lassie","threeblind","farmer","hickory","barenecessities","hakunamatata"
 ]);
 
@@ -1210,15 +1229,15 @@ for (const t of api.TUNES) {
       `${t.id} total ${total} (pickup ${pickup}, compEnd=${hasComplementaryEnd}) not multiple of ${barBeats}`);
   }
 }
-assert.equal(barValidatedCount, 64, "expected 64 bar-sum validated tunes");
+assert.equal(barValidatedCount, 65, "expected 65 bar-sum validated tunes");
 
 // Verify restored rests & ties on key tunes
-for (const tid of ["pinkpanther","bloodymary","allofme","miraculous","oceans","faded","beautifulinwhite","rewritethestars","bohemianrhapsody","hereiamtoworship","toxic","tryeverything","gravityfalls","fnaf","amongusdrip","amilliondreams","athousandyears","hallelujah","allisfound","overtherainbow","shallow","perfect","howfarillgo","hesapirate","awholenewworld","canthelpfalling","diewithasmile","flymetothemoon","letitgo","megalovania","dancemonkey","godzilla","marriedlife","myheartwillgoon","wedonttalkaboutbruno","countonme","flowers","leanonme","peaches","rememberme","riverflowsinyou","showyourself","wearethechampions","someonelikeyou","whatawonderfulworld"]) {
+for (const tid of ["interstellar","pinkpanther","bloodymary","allofme","miraculous","oceans","faded","beautifulinwhite","rewritethestars","bohemianrhapsody","hereiamtoworship","toxic","tryeverything","gravityfalls","fnaf","amongusdrip","amilliondreams","athousandyears","hallelujah","allisfound","overtherainbow","shallow","perfect","howfarillgo","hesapirate","awholenewworld","canthelpfalling","diewithasmile","flymetothemoon","letitgo","megalovania","dancemonkey","godzilla","marriedlife","myheartwillgoon","wedonttalkaboutbruno","countonme","flowers","leanonme","peaches","rememberme","riverflowsinyou","showyourself","wearethechampions","someonelikeyou","whatawonderfulworld"]) {
   const t = api.TUNES.find(x => x.id === tid);
   const seq = api.buildSequence(t.casio, "casio");
   assert.ok(seq.some(e => e.kind === "rest"), `${tid} must contain restored rest tokens`);
 }
-for (const tid of ["pinkpanther","oceans","rewritethestars","toxic","tryeverything","allisfound","shallow","godzilla","leanonme","showyourself"]) {
+for (const tid of ["interstellar","pinkpanther","oceans","rewritethestars","toxic","tryeverything","allisfound","shallow","godzilla","leanonme","showyourself"]) {
   const t = api.TUNES.find(x => x.id === tid);
   const seq = api.buildSequence(t.casio, "casio");
   assert.ok(seq.some(e => e.tiedContinuation), `${tid} must contain merged cross-bar ties`);
@@ -1576,9 +1595,9 @@ assert.ok(!/gig:\{/.test(html), "hand-authored gig variants must be removed");
   assert.equal(mismatchTie[1].tiedContinuation, false, "mismatched chord pitch set must not tie");
 
   // 2. Pilot scope, RHYTHM_CHECK_PENDING, mode isolation, and Gigglescape invariance
-  const EXPECTED_PILOT = ["canthelpfalling","faded","hedwig","hotcross","interstellar","letitgo","silentnight","twinkle"];
+  const EXPECTED_PILOT = ["canthelpfalling","faded","hedwig","hotcross","letitgo","silentnight","twinkle"];
   const pilotTunes = api.TUNES.filter(t => t.casio && t.casio.twoHands);
-  assert.deepEqual(pilotTunes.map(t => t.id).sort(), EXPECTED_PILOT, "only the 8 Phase 1 pilot tunes may have twoHands data");
+  assert.deepEqual(pilotTunes.map(t => t.id).sort(), EXPECTED_PILOT, "only the 7 Phase 1 pilot tunes may have twoHands data");
   assert.deepEqual(
     Array.from(api.RHYTHM_CHECK_PENDING).sort(),
     ["pinkpanther","rememberme","someonelikeyou","whatawonderfulworld"],

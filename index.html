@@ -333,22 +333,11 @@ const GROUPS = ["Movie themes","Pop favorites","Games & TV themes","Classics","W
    Shown with a "Rhythm check pending" chip. Remove an id once its rests are verified. */
 const RHYTHM_CHECK_PENDING = new Set(["pinkpanther","rememberme","someonelikeyou","whatawonderfulworld"]);
 const TUNES = [
-{ id:"interstellar", title:"Interstellar - Main Theme", group:"Movie themes", glyph:"&#9834;", bpm:72, yt:"https://www.youtube.com/watch?v=OQeUvNHR0Ac", meter:[4,4],
-  tip:"The whole piece is this one pattern repeating and getting bigger. Play it a second time through a little stronger.",
-  gigStart:"Work in the middle of the piano.\nPlay the low note once, then its pattern. Slow and steady, one note per beat.\nThe note you keep coming back to is E, the 10th white key.",
-  casio:{ startKey:4, start:"The low notes are F3, G3 and A3, below middle C (C4).\nThe note you keep coming back to is E5. The pattern notes climb A4, B4, C5, D5 under it.\nPlay the low note once, then its pattern. Slow and steady.",
-    lines:[["F3:2 | A4:0.5 E5:0.5 A4:0.5 E5:0.5",""],["G3:2 | B4:0.5 E5:0.5 B4:0.5 E5:0.5",""],["A3:2 | C5:0.5 E5:0.5 C5:0.5 E5:0.5",""],["G3:2 | D5:0.5 E5:0.5 D5:0.5 E5:0.5",""],["F5 G5 A5 G5:3","the turn"]],
-    twoHands:{
-      start:"Left hand (L, blue): hold F3, G3, A3 below middle C for 4 full beats each, then F2+C3 and G2+D3 on the turn.\nRight hand (R, green): rock steady half-beat notes between A4/B4/C5/D5 and E5.",
-      rh:[
-        ["A4:0.5 E5:0.5 A4:0.5 E5:0.5 A4:0.5 E5:0.5 A4:0.5 E5:0.5",""],
-        ["B4:0.5 E5:0.5 B4:0.5 E5:0.5 B4:0.5 E5:0.5 B4:0.5 E5:0.5",""],
-        ["C5:0.5 E5:0.5 C5:0.5 E5:0.5 C5:0.5 E5:0.5 C5:0.5 E5:0.5",""],
-        ["D5:0.5 E5:0.5 D5:0.5 E5:0.5 D5:0.5 E5:0.5 D5:0.5 E5:0.5",""],
-        ["F5:1 G5:1 A5:2 | G5:4","the turn"]
-      ],
-      lh:["F3:4","G3:4","A3:4","G3:4","F2+C3:4 | G2+D3:4"]
-    } } },
+{ id:"interstellar", title:"Interstellar - Main Theme", group:"Movie themes", glyph:"&#9834;", bpm:90, yt:"https://www.youtube.com/watch?v=OQeUvNHR0Ac", meter:[3,4],
+  source:"INTERSTELLAR THEME - Easy Piano by Matteo248 (https://musescore.com/user/47663588/scores/11618530)",
+  tip:"Hans Zimmer's Interstellar theme, from Matteo248's easy piano arrangement on MuseScore (3/4, quarter = 90, no key signature). The opening rocks gently between E4 and C4/D4 before rising through A4-D5 under a held E5, then bursts into sixteenth-note arpeggios up to E6. Octave-doubled chords in bars 35-37 and 49-51 are reduced to the upper melody voice for one-finger play; notes above C6 fold down an octave on the Gigglescape.",
+  casio:{ startKey:10, start:"Start on E4, just above middle C (C4).\nNo black keys - the piece stays on white keys from C4 up to E6. Keep the opening eighths steady, hold the long tied E5 in bars 35-37, and watch the fast sixteenth-note arpeggios from bar 38.",
+    lines:[["E4:0.5 C4:0.5 E4:0.5 C4:0.5 E4:0.5 C4:0.5","the opening pattern"],["E4:0.5 C4:0.5 E4:0.5 C4:0.5 E4:0.5 C4:0.5",""],["E4:0.5 C4:0.5 E4:0.5 C4:0.5 E4:0.5 C4:0.5",""],["E4:0.5 C4:0.5 E4:0.5 C4:0.5 E4:0.5 C4:0.5",""],["E4:0.5 D4:0.5 E4:0.5 D4:0.5 E4:0.5 D4:0.5",""],["E4:0.5 D4:0.5 E4:0.5 D4:0.5 E4:0.5 D4:0.5",""],["E4:0.5 C4:0.5 E4:0.5 D4:0.5 E4:0.5 D4:0.5",""],["E4:0.5 D4:0.5 E4:0.5 C4:0.5 E4:0.5 D4:0.5",""],["E4:0.5 D4:0.5 E4:0.5 D4:0.5 E4:0.5 D4:0.5",""],["E4:0.5 D4:0.5 E4:0.5 D4:0.5 E4:0.5 D4:0.5",""],["A4:1 E5:2",""],["A4:1 E5:2",""],["B4:1 E5:2",""],["B4:1 E5:2",""],["C5:1 E5:2",""],["C5:1 E5:2",""],["D5:1 E5:2",""],["D5:1 E5:1 B4:1",""],["A4:1 E5:1 A4:1",""],["A4:1 E5:1 A4:1",""],["B4:1 E5:1 B4:1",""],["B4:1 E5:1 B4:1",""],["C5:1 E5:1 C5:1",""],["C5:1 E5:1 C5:1",""],["D5:1 E5:1 D5:1",""],["D5:1 E5:1 B4:1",""],["A4:1 E5:1 A4:1",""],["A4:1 E5:1 A4:1",""],["B4:1 E5:1 B4:1",""],["B4:1 E5:1 B4:1",""],["C5:1 E5:1 C5:1",""],["C5:1 E5:1 C5:1",""],["D5:1 E5:1 D5:1",""],["D5:1 E5:1 B4:1",""],["E5:1~ E5:1~ E5:1~",""],["E5:1~ E5:1~ E5:1~",""],["E5:1~ E5:1 R:1",""],["C5:0.25 A4:0.25 E4:0.25 C5:0.25 A4:0.25 E4:0.25 C5:0.25 A4:0.25 E4:0.25 C5:0.25 A4:0.25 E4:0.25",""],["C5:0.25 A4:0.25 E4:0.25 C5:0.25 A4:0.25 E4:0.25 D5:0.25 A4:0.25 E4:0.25 C5:0.25 A4:0.25 E4:0.25",""],["C5:0.25 A4:0.25 E4:0.25 C5:0.25 A4:0.25 E4:0.25 C5:0.25 A4:0.25 E4:0.25 C5:0.25 A4:0.25 E4:0.25",""],["C5:0.25 A4:0.25 E4:0.25 C5:0.25 A4:0.25 E4:0.25 C5:0.25 A4:0.25 E4:0.25 F5:0.25 C5:0.25 A4:0.25",""],["F5:0.25 C5:0.25 A4:0.25 F5:0.25 C5:0.25 A4:0.25 F5:0.25 C5:0.25 A4:0.25 G5:0.25 C5:0.25 A4:0.25",""],["G5:0.25 C5:0.25 A4:0.25 G5:0.25 C5:0.25 A4:0.25 G5:0.25 C5:0.25 A4:0.25 A5:0.25 G5:0.25 E5:0.25",""],["A5:0.25 G5:0.25 E5:0.25 A5:0.25 G5:0.25 E5:0.25 A5:0.25 G5:0.25 E5:0.25 A5:0.25 G5:0.25 E5:0.25",""],["A5:0.25 G5:0.25 E5:0.25 A5:0.25 G5:0.25 E5:0.25 A5:0.25 G5:0.25 E5:0.25 C6:0.25 A5:0.25 E5:0.25",""],["C6:0.25 A5:0.25 E5:0.25 C6:0.25 A5:0.25 E5:0.25 C6:0.25 A5:0.25 E5:0.25 C6:0.25 A5:0.25 E5:0.25",""],["C6:0.25 A5:0.25 E5:0.25 C6:0.25 A5:0.25 E5:0.25 C6:0.25 A5:0.25 E5:0.25 D6:0.25 B5:0.25 E5:0.25",""],["D6:0.25 B5:0.25 E5:0.25 D6:0.25 B5:0.25 E5:0.25 D6:0.25 B5:0.25 E5:0.25 D6:0.25 B5:0.25 E5:0.25",""],["D6:0.25 B5:0.25 E5:0.25 D6:0.25 B5:0.25 E5:0.25 E6:1.5~",""],["E6:3~",""],["E6:3",""]] } },
 { id:"hedwig", title:"Harry Potter - Hedwig's Theme", group:"Movie themes", glyph:"&#9834;", bpm:96, yt:"https://www.youtube.com/watch?v=XEo6eeTTaDQ", meter:[3,4], pickup:1,
   tip:"This is the famous opening, simplified to one finger, from Stefan Lechner's easy 3/4 arrangement of John Williams' theme. Sharps (#) are black keys: the black key just after the letter key.\nPlay it slowly. The tune sounds best unhurried.",
   casio:{ startKey:7, start:"Start on B3, the B just below middle C (C4).\nThis is the opening strain from Stefan Lechner's easy arrangement (E minor, 3/4). The score's B-flat is written as A# here.",
@@ -1337,7 +1326,7 @@ function paintTwoHandSlice(tl, slice, opts){
   }
 }
 const LEGACY_UNMETERED = new Set([
-  "interstellar","mary","oldmac","londonbridge","rowboat","wheels",
+  "mary","oldmac","londonbridge","rowboat","wheels",
   "sleeping","lassie","threeblind","farmer","hickory","barenecessities","hakunamatata"
 ]);
 function computeNoteExpressiveness(tune, seq, opts){
@@ -1628,11 +1617,12 @@ function generateGigVariant(t){
     : (minMidi < 60 && maxMidi + 12 <= 84) ? 12
     : (maxMidi > 84 && minMidi - 12 >= 60) ? -12
     : 0;
-  let folded = false, hasSharp = false;
+  let foldedLow = false, foldedHigh = false, hasSharp = false;
   const keysByLetter = {};
   const projected = rawMidis.map(raw=>{
     const m = projectGigMidi(raw, shift);
-    if(raw + shift !== m) folded = true;
+    if(raw + shift < 60) foldedLow = true;
+    else if(raw + shift > 84) foldedHigh = true;
     const info = MIDI_TO_GIG[((m % 12) + 12) % 12];
     if(info.s) hasSharp = true;
     const key = Math.floor((m - 60) / 12) * 7 + info.k + 1;
@@ -1668,7 +1658,10 @@ function generateGigVariant(t){
     const firstDisp = first ? (first.info.l + (first.info.s ? " sharp" : "")) : "C";
     const parts = [`Start on ${firstDisp}, the ${ordinalKey(startKey)} white key.`];
     if(shift === 12) parts.push("This board plays the tune one octave up so every note fits.");
-    if(folded) parts.push("Notes below the board's lowest C fold up an octave.");
+    if(shift === -12) parts.push("This board plays the tune one octave down so every note fits.");
+    if(foldedLow && foldedHigh) parts.push("Notes outside the board's C4-C6 range fold by an octave.");
+    else if(foldedLow) parts.push("Notes below the board's lowest C fold up an octave.");
+    else if(foldedHigh) parts.push("Notes above the board's highest C fold down an octave.");
     if(hasOctaveMark) parts.push("Notes with + are in the higher octave.");
     if(hasSharp) parts.push("Sharps (#) are the black key just after the letter key.");
     start = parts.join("\n");
