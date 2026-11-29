@@ -38,9 +38,20 @@ use, and it is a single-provider reliance a published app should not keep.
   version is readable at all. Provider-backed tunes are kept in a
   separate section of the app, and the list is reported by name.
 
+## Ear-transcribed and letter-fitted additions
+
+When no free, readable sheet score exists for a tune (for example contemporary Indian pop and Bollywood songs), two non-sheet pipelines are used:
+
+- **Vocal-stem ear transcription**: Demucs vocal stem separation followed by `librosa` pYIN pitch and beat-grid tracking (`lover`, `banger`, `hasshass` chorus).
+- **Letter-note + vocal-track alignment**: Free letter-note pages (`bestpianonotes.com`, `synthesizernotes.com`, `pianodaddy.com`, `sargambook.com`, `pixseries.com`) supply pitch sequences aligned to the vocal pitch track for durations and octave placement (`taubatauba`, `jugnu`, `hasshass` verses). Where the tracker drops a letter-certain note (`UNFITTED`), concrete durations are assigned deterministically in place from identical full-phrase pitch-class exemplars first (Tier 1) and then the section or tune modal single-note (`<= 1.0`-beat) pulse (Tier 2).
+- **Standing honesty rule**: Ear-transcribed and letter-fitted tunes always carry `NEEDS_SOURCE_CHECK` and `RHYTHM_CHECK_PENDING` until cleared by the owner's ear pass — never force-padded or marked strict-validated on automated output alone.
+- **YouTube `yt` fallback rule**: When no beginner piano tutorial exists on YouTube yet, `yt` carries the canonical official music video URL used as the transcription source, disclosed plainly in `tip:`.
+
 ## If the app is published
 
 - Remove the reliance on any single provider: re-derive or replace
   arrangements that trace to one provider, and reconsider the per-tune
   tutorial links.
-- Check the licence of every source used before release.
+- Check the licence of every source used before release; contemporary
+  commercial Indian songs require standard composition/publishing licensing
+  alongside arrangement and source independence.

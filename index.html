@@ -345,10 +345,10 @@
    gig   = Gigglescape 15-white-key toy piano (C4..C6), generated deterministically
            from casio with @key pins (1-15) and octave hints where needed.
 */
-const GROUPS = ["Movie themes","Pop favorites","Games & TV themes","Classics","Worship","Toddler rhymes - Set 1","Toddler rhymes - Set 2"];
+const GROUPS = ["Movie themes","Pop favorites","Indian favorites","Games & TV themes","Classics","Worship","Toddler rhymes - Set 1","Toddler rhymes - Set 2"];
 /* Tunes whose rhythm (rests) is not yet fully verified against the sheet source.
    Shown with a "Rhythm check pending" chip. Remove an id once its rests are verified. */
-const RHYTHM_CHECK_PENDING = new Set(["athousandyears","awholenewworld","faded","hereiamtoworship","rememberme","someonelikeyou","whatawonderfulworld"]);
+const RHYTHM_CHECK_PENDING = new Set(["athousandyears","awholenewworld","banger","faded","hereiamtoworship","rememberme","someonelikeyou","whatawonderfulworld"]);
 const TUNES = [
 { id:"interstellar", title:"Interstellar - Main Theme", group:"Movie themes", glyph:"&#9834;", bpm:90, yt:"https://www.youtube.com/watch?v=OQeUvNHR0Ac", meter:[3,4],
   source:"INTERSTELLAR THEME - Easy Piano by Matteo248 (https://musescore.com/user/47663588/scores/11618530)",
@@ -753,6 +753,11 @@ const TUNES = [
   tip:"BoyWithUke's Toxic, from the Betacustic beginner sheet (MN0253792). The sheet is in A minor and cut time (2/2) with the half note at 90, so the app runs at 180 quarter beats to match. The chords walk Am, G, F, E all the way through. Bar 10 has an eighth rest after the A, and bars 12 and 16 open with a quarter rest before the E D pairs begin. Ties into bars 11 and 18 are marked with ~. The G sharps in bar 5 belong to the E major chord - the sharp sign prints once and carries to the second G.",
   casio:{ startKey:13, start:"Start on A4, above middle C (C4).\nThe melody runs from G4 up to A5. The top notes (F5, G5, A5) sit above the printed window - play them above E5.",
     lines:[["C5:1 C5:1 C5:1 C5:1","All my friends are tox-ic"],["C5:1 A4:1 E5:1 E5:1","all am-bi-tion-less"],["D5:1 C5:1 B4:1 B4:1","so rude and al-ways neg-a-tive"],["C5:1 A4:1 B4:1 C5:1","—"],["B4:1 A4:1 G#4:1 G#4:1","—"],["A4:1 A4:1 E5:1 E5:0.5 E5:0.5","—"],["E5:1 C5:1 B4:1 B4:1","—"],["C5:1 A4:1 B4:1 C5:1","—"],["B4:1 C5:1 B4:1 C5:1","—"],["A4:1 R:0.5 C5:0.5 F5:0.5 F5:0.5 G5:1~","—"],["G5:0.5 E5:1 E5:1 E5:1 D5:0.5","—"],["R:1 E5:0.5 D5:0.5 E5:0.5 D5:0.5 E5:0.5 D5:0.5","—"],["E5:0.5 D5:0.5 E5:0.5 D5:0.5 E5:0.5 D5:0.5 E5:1","—"],["D5:1 D5:0.5 C5:1 C5:0.5 F5:0.5 F5:0.5","—"],["A5:1 A5:0.5 E5:0.5 E5:0.5 E5:0.5 E5:0.5 D5:0.5","—"],["R:1 E5:0.5 D5:0.5 E5:0.5 D5:0.5 E5:0.5 D5:0.5","—"],["E5:0.5 D5:0.5 E5:0.5 D5:0.5 E5:0.5 D5:0.5 E5:0.5 D5:0.5~","—"],["D5:1 C5:1 G4:1 E5:0.5 D5:0.5","—"]] } },
+{ id:"banger", title:"Banger - Hook (Badshah, Sharvi)", group:"Indian favorites", glyph:"&#9834;", bpm:127, yt:"https://www.youtube.com/watch?v=sY45iA7PFS8", meter:[4,4], barMeters:{0:3.25,1:2,2:1.25,3:2.25,4:2.25,5:2.25,6:2,7:2.5,8:1},
+  source:"Banger hook ear transcription (Demucs vocal stem + librosa pYIN pitch track on https://www.youtube.com/watch?v=sY45iA7PFS8)",
+  tip:"Badshah and Sharvi's Banger, ear-transcribed from the vocal stem (G major, 4/4, quarter = 127 locked from 127 +/- 2 for ear check). Only the 9-bar chanted hook (18.75 beats, consensus of three tracked passes) is included because the fast rap verses and high outro ad-libs tracked only as speech-pitch fragments. Bar 6 carries a D#4:0.5 slide and bars 4 and 8 carry A#3 neighbour notes; no beginner piano tutorial exists on YouTube yet, so the video link opens the official music video used as the ear-transcription source (NEEDS_SOURCE_CHECK / rhythm check pending until the owner's ear pass). Range G3 to D#4 shifts uniformly up one octave on Gigglescape (G4-D#5) without folding.",
+  casio:{ startKey:5, start:"Start on G3, below middle C (C4). Hook only (9 bars) - the chanted chorus hook played once through.\nRange spans G3 to D#4 (watch for A#3 neighbour notes and the D#4 slide in bar 6).",
+    lines:[["G3:3.25","[Hook]"],["A3:0.5 A3:0.5 G3:1",""],["A3:0.25 G3:0.5 A3:0.25 G3:0.25",""],["G3:0.25 G3:0.25 A3:0.25 A3:1 A#3:0.25 A3:0.25",""],["G3:0.75 G3:0.5 A3:0.25 G3:0.25 G3:0.5",""],["G3:0.25 D4:1.25 D#4:0.5 D4:0.25",""],["C4:0.5 C4:0.5 C4:0.5 C4:0.5",""],["C4:0.5 A3:1.5 A#3:0.25 A3:0.25",""],["G3:0.25 A3:0.25 G3:0.25 A3:0.25",""]] } },
 ];
 /* ============ STATE ============ */
 const PIANO_NAMES = { gig:"Gigglescape toy piano", casio:"Casio CT-X700" };
