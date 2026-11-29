@@ -875,17 +875,41 @@ const silentnightN = gigTokens("silentnight");
 assert.deepEqual(silentnightN.slice(0, 3).map(n => n.pitch.replace(/[+-]/g, "")), ["G", "E", "G"]);
 assert.deepEqual(silentnightN.slice(0, 3).map(n => n.beats), [1.5, 0.5, 1]);
 
-// Miraculous Ladybug Theme: Betacustic beginner sheet
-// (Musicnotes MN0234709, A minor, 4/4, q = 100), page-1
-// preview (8 bars, lettered heads). Most bars open with a
-// quarter + eighth rest, then a C4 C4 A3 riff figure. Bars 4
-// and 8 hold a dotted quarter, then two eighths tied into one
-// beat (merged here), a C4 eighth and a C4 quarter. Bar 7
-// answers C4 B3 C4 A3. Every bar totals 4 by rests, beams,
-// flags, dots and the tie.
+// Miraculous Ladybug Theme: Allie Lovee MuseScore arrangement (scores/8976653,
+// C major, 4/4, q = 125 from printed eighth = 250, 60 written bars expanded
+// per D34b: 1-8 x2 + 9-55 x2 trimming silent trailing bars 56-60 = 110 played
+// bars = 440 beats). Range C4-E5 fits on Gigglescape without octave folding.
+const mirTune = api.TUNES.find(x => x.id === "miraculous");
+assert.equal(mirTune.bpm, 125);
+assert.deepEqual(mirTune.meter, [4, 4]);
+assert.ok(!mirTune.barMeters, "miraculous must not have barMeters");
+assert.equal(mirTune.casio.startKey, 13);
+assert.equal(mirTune.casio.lines.length, 110);
+assert.ok(mirTune.source && mirTune.source.includes("Allie Lovee") && mirTune.source.includes("8976653"),
+  "miraculous source must attribute Allie Lovee MuseScore 8976653");
+assert.deepEqual(
+  mirTune.casio.lines.slice(0, 8).map(l => l[0]),
+  mirTune.casio.lines.slice(8, 16).map(l => l[0]),
+  "bars 1-8 repeat must expand identically in lines 0..7 and 8..15"
+);
+assert.deepEqual(
+  mirTune.casio.lines.slice(16, 63).map(l => l[0]),
+  mirTune.casio.lines.slice(63, 110).map(l => l[0]),
+  "bars 9-55 repeat must expand identically in lines 16..62 and 63..109"
+);
+assert.equal(mirTune.casio.lines[0][0], "A4:4~");
+assert.equal(mirTune.casio.lines[23][0], "C4:3 C4:1~");
+assert.equal(mirTune.casio.lines[61][0], "D5:1 E5:3");
+assert.equal(mirTune.casio.lines[62][0], "R:4");
+assert.equal(mirTune.casio.lines[109][0], "R:4");
+const mirSeq = api.buildSequence(mirTune.casio, "casio");
+assert.equal(mirSeq.reduce((s, e) => s + e.beats, 0), 440);
 const miraculousN = gigTokens("miraculous");
-assert.deepEqual(miraculousN.slice(0, 3).map(n => n.pitch.replace(/[+-]/g, "")), ["C", "C", "A"]);
-assert.deepEqual(miraculousN.slice(0, 3).map(n => n.beats), [0.5, 0.5, 0.5]);
+assert.deepEqual(miraculousN.slice(0, 3).map(n => n.pitch.replace(/[+-]/g, "")), ["A", "A", "B"]);
+assert.deepEqual(miraculousN.slice(0, 3).map(n => n.beats), [4, 4, 4]);
+assert.equal(miraculousN[0].key, 6, "Miraculous Gigglescape must start on A4 (key 6)");
+assert.ok(!api.generateGigVariant(mirTune).start.includes("fold"),
+  "Miraculous C4-E5 fits on Gigglescape without octave folding");
 
 // Happy Birthday To You: Betacustic beginner sheet
 // (Musicnotes MN0212901, F major, 3/4, no tempo printed -
