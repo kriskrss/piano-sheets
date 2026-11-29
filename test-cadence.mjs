@@ -674,16 +674,39 @@ assert.deepEqual(md.slice(0, 5).map(n => n.beats), [0.5,1,1,1,0.5]);
 assert.equal(mdAll[4].kind, "rest");
 assert.equal(mdAll[4].beats, 0.5);
 
-// I See The Light: Betacustic beginner sheet (Musicnotes MN0222534,
-// C major, 4/4, q = 80), page-1 preview (10 bars), cross-checked
-// against the SLOW twin's Easy edition (MN0207198): quarter-quarter-
-// half phrases, beamed eighth-note descents to the low G, one
-// whole-note bar. The melody dips below the gig board (G3, B3), so
-// the gig version plays an octave up, with three pinned keys where
-// the nearest-key rule would land on the wrong octave.
+// I See The Light: Victoria Epton MuseScore arrangement (scores/6125800,
+// C major, 4/4, q = 84, 81 written bars expanding 31-40 repeat = 91 played
+// bars = 364 beats). Bars 51/53 (idx 60/62) and 54-60 (idx 63-69) follow
+// the pixel deciding reads; range A3-A6 (WIDE_SPAN) folds onto C4-C6 on Gigglescape.
+const islTune = api.TUNES.find(x => x.id === "iseethelight");
+assert.equal(islTune.bpm, 84);
+assert.deepEqual(islTune.meter, [4, 4]);
+assert.ok(!islTune.barMeters, "iseethelight must not have barMeters");
+assert.equal(islTune.casio.startKey, 12);
+assert.equal(islTune.casio.lines.length, 91);
+assert.ok(islTune.source && islTune.source.includes("Victoria Epton") && islTune.source.includes("6125800"),
+  "iseethelight source must attribute Victoria Epton MuseScore 6125800");
+assert.deepEqual(
+  islTune.casio.lines.slice(30, 40).map(l => l[0]),
+  islTune.casio.lines.slice(40, 50).map(l => l[0]),
+  "bars 31-40 repeat must expand identically in lines 30..39 and 40..49"
+);
+assert.ok(islTune.casio.lines[13][0].endsWith("E4:1~"), "bar 14 must end with tied E4:1~");
+assert.ok(islTune.casio.lines[14][0].startsWith("E4:1 "), "bar 15 must open with E4:1");
+assert.equal(islTune.casio.lines[53][0], "A5:0.5 B5:0.5 C6:0.5 D6:0.5 E6:0.5 F6:0.5 G6:0.5 A6:0.5");
+assert.equal(islTune.casio.lines[60][0], "D5:4");
+assert.equal(islTune.casio.lines[62][0], "D5:0.5 E5:0.5 D5:0.5 B4:0.5 R:1 G4:1");
+assert.equal(islTune.casio.lines[64][0], "D5:0.5 E5:0.5 D5:0.5 B4:0.5 C5:2");
+assert.equal(islTune.casio.lines[68][0], "G5:3 A5:0.5 B5:0.5");
+const islSeq = api.buildSequence(islTune.casio, "casio");
+assert.equal(islSeq.reduce((s, e) => s + e.beats, 0), 364);
+assert.equal(islSeq.find(e => e.lineIdx === 14).tiedContinuation, true, "bar 14->15 E4 tie must continue");
 const isl = gigTokens("iseethelight");
 assert.deepEqual(isl.slice(0, 3).map(n => n.pitch.replace(/[+-]/g, "")), ["G","F","E"]);
 assert.deepEqual(isl.slice(0, 3).map(n => n.beats), [1,1,2]);
+assert.equal(isl[0].key, 5, "I See The Light Gigglescape must start on G4 (key 5)");
+assert.ok(api.generateGigVariant(islTune).start.includes("outside the board's C4-C6 range"),
+  "I See The Light Gigglescape start must note bidirectional octave folding");
 
 // Hallelujah: thedawn41182 / arr. AmberDawn (MuseScore scores/7426931,
 // F major -> G major at w32, 6/8 at 3 quarter-beats/bar, bpm 120, 97 played
@@ -1822,7 +1845,7 @@ const makeMockCtx = (opts = {}) => {
 // ============ Gigglescape generation parity tests (Step 5) ============
 assert.ok(!/gig:\{/.test(html), "hand-authored gig variants must be removed");
 {
-  const WIDE_SPAN_TUNES = new Set(["interstellar","marriedlife","hesapirate","canthelpfalling","overtherainbow","pinkpanther","letitgo","allisfound","sweden","fnaf","leanonme","megalovania","oceans"]);
+  const WIDE_SPAN_TUNES = new Set(["interstellar","marriedlife","hesapirate","canthelpfalling","overtherainbow","pinkpanther","letitgo","allisfound","iseethelight","sweden","fnaf","leanonme","megalovania","oceans"]);
   const LETTERS = ["C","D","E","F","G","A","B"];
   for (const t of api.TUNES) {
     const gig = api.generateGigVariant(t);
