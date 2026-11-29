@@ -25,6 +25,19 @@ use, and it is a single-provider reliance a published app should not keep.
 - Note durations are encoded only from notation that was actually read.
   Durations estimated from video frames are never encoded as exact.
 
+## Migration decision (Nov 28, 2026)
+
+- Migrate every tune that can be moved off the single provider to a free
+  source that carries the actual melody. Completeness alone does not
+  qualify a source if it is only an accompaniment pattern.
+- For tunes where the free choice is a shortened beginner excerpt or a
+  full-length version that is not beginner-labelled, take the harder
+  full-length version. Difficulty is not a reason to keep a tune
+  provider-backed.
+- A tune stays provider-backed only when no free full-length melody
+  version is readable at all. Provider-backed tunes are kept in a
+  separate section of the app, and the list is reported by name.
+
 ## If the app is published
 
 - Remove the reliance on any single provider: re-derive or replace
