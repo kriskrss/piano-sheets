@@ -717,18 +717,35 @@ assert.equal(hj[0].key, 5, "Hallelujah Gigglescape must start on G4 (key 5)");
 assert.ok(!api.generateGigVariant(hjTune).start.includes("fold"),
   "Hallelujah D4-E5 fits on Gigglescape without octave folding");
 
-// All Is Found: Betacustic beginner sheet (Musicnotes MN0231590,
-// A minor, 4/4, q = 70), page-1 preview (pickup + 7 bars). Head
-// fill is unreliable in this preview (D, G and dotted C heads print
-// hollow-looking), so values rest on beams, flags, dots and bar
-// arithmetic: dotted quarters of 1.5 in bars 1-3, a sixteenth pair
-// in bar 4. Rests fold into the preceding hold (bars 1-4; bar 6's
-// opening eighth rest folds back into bar 5's C, 2 + 0.5 = 2.5).
-// Ties merge within bars 4 and 7; the bar 1-2 and bar 6-7 ties stay
-// as paired eighths across the line break.
+// All Is Found: beritbenningh MuseScore arrangement (scores/39325127,
+// C major / A minor -> Ab major at bar 27, 4/4, q = 70, 35 played bars
+// through-composed = 139.5 beats). Bar 33 (idx 32) sums to 3.5 as printed
+// (undotted Ab4:1 per pixel dot-scan micro-read) via barMeters { 32: 3.5 }.
+// Range Bb3-G5: WIDE_SPAN folds Bb3 up +12 on Gigglescape.
+const afTune = api.TUNES.find(x => x.id === "allisfound");
+assert.equal(afTune.bpm, 70);
+assert.deepEqual(afTune.meter, [4, 4]);
+assert.ok(!afTune.pickup, "allisfound must not have pickup");
+assert.deepEqual(afTune.barMeters, { 32: 3.5 });
+assert.equal(afTune.casio.startKey, 14);
+assert.equal(afTune.casio.lines.length, 35);
+assert.ok(afTune.source && afTune.source.includes("beritbenningh") && afTune.source.includes("39325127"),
+  "allisfound source must attribute beritbenningh MuseScore 39325127");
+assert.equal(afTune.casio.lines[0][0], "R:1 B4:0.25 C5:0.25 B4:0.5 A4:2");
+assert.equal(afTune.casio.lines[16][0], "C5:4~");
+assert.equal(afTune.casio.lines[17][0], "C5:3 G4:1");
+assert.equal(afTune.casio.lines[26][0], "C5:0.5 F4:0.5~ F4:2 Ab4:0.5 F4:0.5");
+assert.equal(afTune.casio.lines[32][0], "Ab4:1 C4:0.25 Bb3:0.25~ Bb3:2");
+assert.equal(afTune.casio.lines[33][0], "R:1 Db4:0.25 C4:0.25 C4:0.5~ C4:2~");
+assert.equal(afTune.casio.lines[34][0], "C4:4");
+const afSeq = api.buildSequence(afTune.casio, "casio");
+assert.equal(afSeq.reduce((s, e) => s + e.beats, 0), 139.5);
 const af = gigTokens("allisfound");
-assert.deepEqual(af.slice(0, 3).map(n => n.pitch.replace(/[+-]/g, "")), ["C","D","E"]);
-assert.deepEqual(af.slice(0, 3).map(n => n.beats), [0.5,0.5,0.5]);
+assert.deepEqual(af.slice(0, 3).map(n => n.pitch.replace(/[+-]/g, "")), ["B","C","B"]);
+assert.deepEqual(af.slice(0, 3).map(n => n.beats), [0.25,0.25,0.5]);
+assert.equal(af[0].key, 7, "All Is Found Gigglescape must start on B4 (key 7)");
+assert.ok(api.generateGigVariant(afTune).start.includes("below the board's lowest C"),
+  "All Is Found Gigglescape start must note low-note folding");
 
 // Somewhere Over The Rainbow: MashMasterMurph MuseScore arrangement
 // (scores/6500844, C major, 4/4, q = 70), 17 written bars expanded to
@@ -1757,7 +1774,7 @@ const makeMockCtx = (opts = {}) => {
 // ============ Gigglescape generation parity tests (Step 5) ============
 assert.ok(!/gig:\{/.test(html), "hand-authored gig variants must be removed");
 {
-  const WIDE_SPAN_TUNES = new Set(["interstellar","marriedlife","hesapirate","canthelpfalling","overtherainbow","pinkpanther","letitgo","sweden","fnaf","leanonme","megalovania","oceans"]);
+  const WIDE_SPAN_TUNES = new Set(["interstellar","marriedlife","hesapirate","canthelpfalling","overtherainbow","pinkpanther","letitgo","allisfound","sweden","fnaf","leanonme","megalovania","oceans"]);
   const LETTERS = ["C","D","E","F","G","A","B"];
   for (const t of api.TUNES) {
     const gig = api.generateGigVariant(t);
