@@ -380,12 +380,23 @@ assert.deepEqual(ch.slice(0, 2).map(n => n.beats), [2,2]);
 assert.deepEqual(ch.slice(12, 15).map(n => n.beats), [0.67,0.67,0.67]);
 
 // Remember Me: Betacustic beginner sheet (Musicnotes MN0231732,
-// C major, 4/4, q=60), page-1 preview (9 bars): title phrase in
-// quarters with a held C, eighth-note runs, rests folded into the
-// preceding holds; the C7 bar's last note is G# leading back to A.
+// C major, 4/4, q=60), page-1 preview (9 bars): bars 2 and 4
+// restore verified rests; bars 5 and 7 match the as-read 3.5-beat
+// bars (MEDIUM confidence; A4:0.5 remains at bar 8 start), so
+// rememberme stays in NEEDS_SOURCE_CHECK and keeps its chip.
+assert.ok(api.RHYTHM_CHECK_PENDING.has("rememberme"), "rememberme must keep RHYTHM_CHECK_PENDING chip");
 const rm = gigTokens("rememberme");
 assert.deepEqual(rm.slice(0, 3).map(n => n.pitch.replace(/[+-]/g, "")), ["D","E","C"]);
 assert.deepEqual(rm.slice(0, 3).map(n => n.beats), [1,1,2]);
+const rmTune = api.TUNES.find(t => t.id === "rememberme");
+assert.equal(rmTune.casio.lines[1][0], "G4:2 R:1 G4:0.5 E4:0.5");
+assert.equal(rmTune.casio.lines[3][0], "G4:2 R:1 R:0.5 E5:0.5");
+assert.equal(rmTune.casio.lines[4][0], "F5:0.5 E5:0.5 E5:0.5 D5:0.5 D5:0.5 R:0.5 B4:0.5");
+assert.equal(rmTune.casio.lines[6][0], "G5:0.5 F5:0.5 F5:0.5 E5:0.5 E5:0.5 R:0.5 G#4:0.5");
+assert.ok(rmTune.casio.lines[7][0].startsWith("A4:0.5 "), "A4:0.5 must stay at bar 8 start");
+const rmLineSums = rmTune.casio.lines.map(l => l[0].split(/\s+/).filter(Boolean).reduce((s, x) => s + api.tokenBeats(x), 0));
+assert.deepEqual(rmLineSums, [4, 4, 4, 4, 3.5, 4, 3.5, 4, 4]);
+assert.equal(rmLineSums.reduce((a, b) => a + b, 0), 35);
 
 // He's A Pirate: Betacustic beginner sheet (Musicnotes MN0226291,
 // D minor, 6/8, dotted-quarter = 80, so bpm 120 in quarter beats):
@@ -1145,9 +1156,9 @@ assert.equal(api.tokenBeats("R"), 1);
   assert.ok(restFirstLabel === "Starts on C4" || restFirstLabel === "Starts on C");
 }
 
-// Bar-sum validation across TUNES (65 complete tunes pass strict bar-sum checks)
+// Bar-sum validation across TUNES (64 complete tunes pass strict bar-sum checks)
 const NEEDS_SOURCE_CHECK = new Set([
-  "someonelikeyou","whatawonderfulworld"
+  "rememberme","someonelikeyou","whatawonderfulworld"
 ]);
 const LEGACY_UNMETERED = new Set([
   "interstellar","mary","oldmac","londonbridge","rowboat","wheels",
@@ -1199,10 +1210,10 @@ for (const t of api.TUNES) {
       `${t.id} total ${total} (pickup ${pickup}, compEnd=${hasComplementaryEnd}) not multiple of ${barBeats}`);
   }
 }
-assert.equal(barValidatedCount, 65, "expected 65 bar-sum validated tunes");
+assert.equal(barValidatedCount, 64, "expected 64 bar-sum validated tunes");
 
 // Verify restored rests & ties on key tunes
-for (const tid of ["pinkpanther","bloodymary","allofme","miraculous","oceans","faded","beautifulinwhite","rewritethestars","bohemianrhapsody","hereiamtoworship","toxic","tryeverything","gravityfalls","fnaf","amongusdrip","amilliondreams","athousandyears","hallelujah","allisfound","overtherainbow","shallow","perfect","howfarillgo","hesapirate","awholenewworld","canthelpfalling","diewithasmile","flymetothemoon","letitgo","megalovania","dancemonkey","godzilla","marriedlife","myheartwillgoon","wedonttalkaboutbruno","countonme","flowers","leanonme","peaches","riverflowsinyou","showyourself","wearethechampions","someonelikeyou","whatawonderfulworld"]) {
+for (const tid of ["pinkpanther","bloodymary","allofme","miraculous","oceans","faded","beautifulinwhite","rewritethestars","bohemianrhapsody","hereiamtoworship","toxic","tryeverything","gravityfalls","fnaf","amongusdrip","amilliondreams","athousandyears","hallelujah","allisfound","overtherainbow","shallow","perfect","howfarillgo","hesapirate","awholenewworld","canthelpfalling","diewithasmile","flymetothemoon","letitgo","megalovania","dancemonkey","godzilla","marriedlife","myheartwillgoon","wedonttalkaboutbruno","countonme","flowers","leanonme","peaches","rememberme","riverflowsinyou","showyourself","wearethechampions","someonelikeyou","whatawonderfulworld"]) {
   const t = api.TUNES.find(x => x.id === tid);
   const seq = api.buildSequence(t.casio, "casio");
   assert.ok(seq.some(e => e.kind === "rest"), `${tid} must contain restored rest tokens`);
