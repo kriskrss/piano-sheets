@@ -638,17 +638,31 @@ const af = gigTokens("allisfound");
 assert.deepEqual(af.slice(0, 3).map(n => n.pitch.replace(/[+-]/g, "")), ["C","D","E"]);
 assert.deepEqual(af.slice(0, 3).map(n => n.beats), [0.5,0.5,0.5]);
 
-// Somewhere Over The Rainbow: Betacustic beginner sheet
-// (Musicnotes MN0235134, C major, 4/4, q = 90), page-1 preview
-// (13 bars). Dotted-half F in bar 2; the dotted-quarter + eighth +
-// quarter + quarter figure repeats in bars 3, 4 and 11 (several
-// heads print hollow-looking; dots and bar arithmetic settle the
-// values). Bar 6's opening quarter rest cannot fold into bar 5's
-// whole note (cap), so it is omitted; bar 13's opening quarter rest
-// folds back into bar 12's tied B (2.5 + 1 = 3.5).
+// Somewhere Over The Rainbow: MashMasterMurph MuseScore arrangement
+// (scores/6500844, C major, 4/4, q = 70), 17 written bars expanded to
+// 32-bar AABA form (1-8, 1-7, 9, 10-17, 1-8 via D.C. al Fine) = 128 beats.
+// Range A3-F5: A3 and B3 fold up +12 on Gigglescape.
+const rbTune = api.TUNES.find(x => x.id === "overtherainbow");
+assert.equal(rbTune.bpm, 70);
+assert.deepEqual(rbTune.meter, [4, 4]);
+assert.equal(rbTune.casio.startKey, 8);
+assert.equal(rbTune.casio.lines.length, 32);
+assert.ok(rbTune.source && rbTune.source.includes("MashMasterMurph") && rbTune.source.includes("6500844"),
+  "overtherainbow source must attribute MashMasterMurph MuseScore 6500844");
+assert.equal(rbTune.casio.lines[0][0], "C4:2 C5:2");
+assert.equal(rbTune.casio.lines[1][0], "B4:1 G4:0.5 A4:0.5 B4:1 C5:1");
+assert.equal(rbTune.casio.lines[4][0], "A3:2 F5:2");
+assert.equal(rbTune.casio.lines[15][0], "B4:3 C5:1");
+assert.equal(rbTune.casio.lines[19][0], "R:2 R:1 G4:1");
+assert.equal(rbTune.casio.lines[21][0], "F#4:0.5 A4:0.5 G4:0.5 A4:0.5 G4:0.5 A4:0.5 G4:0.5 A4:0.5");
+const rbSeq = api.buildSequence(rbTune.casio, "casio");
+assert.equal(rbSeq.reduce((s, e) => s + e.beats, 0), 128);
 const rb = gigTokens("overtherainbow");
-assert.deepEqual(rb.slice(0, 3).map(n => n.pitch.replace(/[+-]/g, "")), ["C","F","D"]);
-assert.deepEqual(rb.slice(0, 3).map(n => n.beats), [4,3,1]);
+assert.deepEqual(rb.slice(0, 3).map(n => n.pitch.replace(/[+-]/g, "")), ["C","C","B"]);
+assert.deepEqual(rb.slice(0, 3).map(n => n.beats), [2,2,1]);
+assert.equal(rb[0].key, 1, "Over The Rainbow Gigglescape must start on C4 (key 1)");
+assert.ok(api.generateGigVariant(rbTune).start.includes("below the board's lowest C"),
+  "Over The Rainbow Gigglescape start must note low-note folding");
 
 // Shallow: Betacustic beginner sheet (Musicnotes MN0232318,
 // E minor, 4/4, q = 96), page-1 preview (15 bars). Quarter rests
@@ -1651,7 +1665,7 @@ const makeMockCtx = (opts = {}) => {
 // ============ Gigglescape generation parity tests (Step 5) ============
 assert.ok(!/gig:\{/.test(html), "hand-authored gig variants must be removed");
 {
-  const WIDE_SPAN_TUNES = new Set(["interstellar","marriedlife","hesapirate","canthelpfalling","sweden","fnaf","leanonme","megalovania","oceans"]);
+  const WIDE_SPAN_TUNES = new Set(["interstellar","marriedlife","hesapirate","canthelpfalling","overtherainbow","sweden","fnaf","leanonme","megalovania","oceans"]);
   const LETTERS = ["C","D","E","F","G","A","B"];
   for (const t of api.TUNES) {
     const gig = api.generateGigVariant(t);
