@@ -413,31 +413,34 @@ assert.deepEqual(mhTune.casio.lines.slice(-4).map(l => l[0]), ["A4:4","A4:4","A4
 const mhGig = gigTokens("myheartwillgoon");
 assert.equal(mhGig[0].key, 6, "My Heart Will Go On Gigglescape starts on A4 (key 6)");
 
-// Pink Panther: Musicnotes MN0221798 (E minor, 4/4, bars 0-11 verified
-// from video reading; page 2 / bars 12+ remain unread so chip stays):
-// pickup + figure bars open with R:0.75 + 0.25 sixteenth pickup, tied
-// whole-into-half sustains, bar 7/11 R:0.75 rest splits, and bar 9
-// eighth-note triplets tied into bar 10's dotted half.
+// Pink Panther: Hal Stead simple piano PDF (written bars 4-26 = 23 played
+// bars, 91 beats; 3-bar silent RH intro omitted). Written bar 18 (idx 14) is
+// 3.0 beats as printed with barMeters { 14: 3 }; clears RHYTHM_CHECK_PENDING.
+// Range B3-F#5: B3 folds up +12 to B4 on Gigglescape.
+assert.ok(!api.RHYTHM_CHECK_PENDING.has("pinkpanther"), "pinkpanther must be removed from RHYTHM_CHECK_PENDING");
+const ppTune = api.TUNES.find(x => x.id === "pinkpanther");
+assert.equal(ppTune.bpm, 120);
+assert.deepEqual(ppTune.meter, [4, 4]);
+assert.ok(!ppTune.pickup, "pinkpanther must not have pickup");
+assert.deepEqual(ppTune.barMeters, { 14: 3 });
+assert.equal(ppTune.casio.startKey, 9);
+assert.equal(ppTune.casio.lines.length, 23);
+assert.ok(ppTune.source && ppTune.source.includes("Hal Stead") && ppTune.source.includes("pink_panther-piano-simple.pdf"),
+  "pinkpanther source must attribute Hal Stead PDF");
+assert.equal(ppTune.casio.lines[0][0], "R:2 R:1 R:0.5 D#4:0.5");
+assert.equal(ppTune.casio.lines[14][0], "Bb4:0.5 A4:0.5 G4:0.5 A4:0.5 G4:0.5 E4:0.5");
+assert.equal(ppTune.casio.lines[22][0], "F#5:4");
+const ppSeq = api.buildSequence(ppTune.casio, "casio");
+assert.ok(Math.abs(ppSeq.reduce((s, e) => s + e.beats, 0) - 91) < 1e-9, "pinkpanther must total 91 beats");
+const ppTie7 = ppSeq.find(e => e.lineIdx === 7 && e.tied);
+assert.equal(ppTie7.totalBeats, 7, "bar 11->12 Eb5:4~ -> Eb5:3 must tie (7 beats)");
 const pp = gigTokens("pinkpanther");
 const ppAll = gigAllTokens("pinkpanther");
-const ppCasio = casioTokens("pinkpanther");
-const ppCasioAll = casioAllTokens("pinkpanther");
-assert.deepEqual(ppAll[0], { kind: "rest", pitch: "R", beats: 0.75, key: null, tied: false });
-assert.deepEqual(pp.slice(0, 3).map(n => n.pitch.replace(/[+-]/g, "")), ["C#","D","D#"]);
-assert.deepEqual(pp.slice(0, 3).map(n => n.beats), [0.25,0.75,0.25]);
-assert.equal(pp[3].pitch.replace(/[+-]/g, ""), "E");
-assert.equal(pp[3].beats, 4);
-assert.equal(pp[3].tied, true);
-assert.equal(pp[4].beats, 2);
-// Bar 7 and Bar 11 (E4:1 R:0.75 F#4:0.5 G4:0.5 R:0.75 D#4:0.5) each carry two R:0.75 rests (9 total)
-const ppRests = ppCasioAll.filter(t => t.kind === "rest").map(t => t.beats);
-assert.deepEqual(ppRests, [0.75,0.75,0.75,0.75,0.75,0.75,0.75,0.75,0.75]);
-// Bar 9 triplets (Bb4:2 + six 1/3-beat triplets, E4 tied into Bar 10 E4:3)
-assert.deepEqual(ppCasio.slice(30, 38).map(n => n.pitch), ["Bb4","Bb4","A4","G4","F#4","D4","E4","E4"]);
-assert.equal(ppCasio[30].beats, 2);
-for (let i = 31; i <= 36; i++) assert.equal(ppCasio[i].beats, 0.33);
-assert.equal(ppCasio[36].tied, true);
-assert.equal(ppCasio[37].beats, 3);
+assert.deepEqual(ppAll[0], { kind: "rest", pitch: "R", beats: 2, key: null, tied: false });
+assert.deepEqual(pp.slice(0, 3).map(n => n.pitch.replace(/[+-]/g, "")), ["D#","E","F#"]);
+assert.deepEqual(pp.slice(0, 3).map(n => n.beats), [0.5,1.5,0.5]);
+assert.ok(api.generateGigVariant(ppTune).start.includes("below the board's lowest C"),
+  "Pink Panther Gigglescape start must note low-note folding on B3");
 
 // Baby Shark: Betacustic beginner sheet (Musicnotes MN0225122,
 // G major, 4/4, q=80): half-note name line, then the doo run in
@@ -1665,7 +1668,7 @@ const makeMockCtx = (opts = {}) => {
 // ============ Gigglescape generation parity tests (Step 5) ============
 assert.ok(!/gig:\{/.test(html), "hand-authored gig variants must be removed");
 {
-  const WIDE_SPAN_TUNES = new Set(["interstellar","marriedlife","hesapirate","canthelpfalling","overtherainbow","sweden","fnaf","leanonme","megalovania","oceans"]);
+  const WIDE_SPAN_TUNES = new Set(["interstellar","marriedlife","hesapirate","canthelpfalling","overtherainbow","pinkpanther","sweden","fnaf","leanonme","megalovania","oceans"]);
   const LETTERS = ["C","D","E","F","G","A","B"];
   for (const t of api.TUNES) {
     const gig = api.generateGigVariant(t);
@@ -1730,8 +1733,8 @@ assert.ok(!/gig:\{/.test(html), "hand-authored gig variants must be removed");
   assert.deepEqual(pilotTunes.map(t => t.id).sort(), EXPECTED_PILOT, "only the 6 Phase 1 pilot tunes may have twoHands data");
   assert.deepEqual(
     Array.from(api.RHYTHM_CHECK_PENDING).sort(),
-    ["pinkpanther","rememberme","someonelikeyou","whatawonderfulworld"],
-    "RHYTHM_CHECK_PENDING set must stay unchanged"
+    ["rememberme","someonelikeyou","whatawonderfulworld"],
+    "RHYTHM_CHECK_PENDING set must match unverified tunes"
   );
 
   api.setPiano("gig");
