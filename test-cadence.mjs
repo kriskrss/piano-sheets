@@ -1039,17 +1039,33 @@ assert.deepEqual(someonelikeyouN.slice(1, 5).map(n => n.pitch.replace(/[+-]/g, "
 assert.deepEqual(someonelikeyouN.slice(1, 5).map(n => n.beats), [0.5, 1.5, 0.25, 0.75]);
 
 
-// Wellerman: Betacustic beginner sheet (Musicnotes
-// MN0233975, A minor, 2/4, q=80), page-1 preview: an eighth
-// pickup plus 7 bars, lettered heads. Every bar is eighths
-// with one sixteenth pair; the sub-beam position gives the
-// split (bar 1: eighth + two sixteenths, then two eighths;
-// bar 7 closes sixteenth-sixteenth-eighth). Bar 4 has a
-// dotted-eighth + sixteenth pair. Gig plays +12 (the tune
-// dips to A3); pitch classes verified.
+// Wellerman: Piano Seeds STUDIO MuseScore arrangement (scores/9810385,
+// A minor / C major, 4/4, q=188 in augmented values, 33 played bars =
+// 130 beats). Bar 1 (idx 0) is a 2-beat pickup (R:1 A3:1) via barMeters
+// { 0: 2 }. Range A3-A4 shifts up +12 on Gigglescape without folding.
+const wmTune = api.TUNES.find(x => x.id === "wellerman");
+assert.equal(wmTune.bpm, 188);
+assert.deepEqual(wmTune.meter, [4, 4]);
+assert.ok(!wmTune.pickup, "wellerman must not have pickup");
+assert.deepEqual(wmTune.barMeters, { 0: 2 });
+assert.equal(wmTune.casio.startKey, 6);
+assert.equal(wmTune.casio.lines.length, 33);
+assert.ok(wmTune.source && wmTune.source.includes("Piano Seeds STUDIO") && wmTune.source.includes("9810385"),
+  "wellerman source must attribute Piano Seeds STUDIO MuseScore 9810385");
+assert.equal(wmTune.casio.lines[0][0], "R:1 A3:1");
+assert.equal(wmTune.casio.lines[8][0], "A3:4");
+assert.equal(wmTune.casio.lines[9][0], "A4:2 A4:1.5 F4:0.5");
+assert.equal(wmTune.casio.lines[17][0], "C4:1 C4:1 C4:1 E4:1");
+assert.equal(wmTune.casio.lines[25][0], "A4:2 F4:1.5 G4:0.5");
+assert.equal(wmTune.casio.lines[32][0], "A3:4");
+const wmSeq = api.buildSequence(wmTune.casio, "casio");
+assert.equal(wmSeq.reduce((s, e) => s + e.beats, 0), 130);
 const wellermanN = gigTokens("wellerman");
-assert.deepEqual(wellermanN.slice(0, 3).map(n => n.pitch.replace(/[+-]/g, "")), ["E", "A", "A"]);
-assert.deepEqual(wellermanN.slice(0, 3).map(n => n.beats), [0.5, 0.5, 0.25]);
+assert.deepEqual(wellermanN.slice(0, 4).map(n => n.pitch.replace(/[+-]/g, "")), ["A", "A", "A", "A"]);
+assert.deepEqual(wellermanN.slice(0, 4).map(n => n.beats), [1, 1, 0.5, 0.5]);
+assert.equal(wellermanN[0].key, 6, "Wellerman Gigglescape must start on A4 (key 6)");
+assert.ok(api.generateGigVariant(wmTune).start.includes("one octave up"),
+  "Wellerman Gigglescape start must note octave shift up");
 
 
 // Peppa Pig Theme: mianan MuseScore arrangement (scores/5400627,
