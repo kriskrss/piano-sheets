@@ -1530,20 +1530,37 @@ assert.deepEqual(oceansN.slice(5, 12).map(n => n.pitch.replace(/[+-]/g, "")), ["
 assert.deepEqual(oceansN.slice(5, 12).map(n => n.beats), [0.25, 0.75, 0.25, 0.75, 0.25, 0.75, 0.25]);
 assert.deepEqual(casioTokens("oceans").slice(0, 2).map(n => n.pitch), ["A4", "D5"]);
 
-// Among Us Drip Theme (Betacustic beginner sheet MN0251247,
-// A minor, quarter = 100), page-1 preview: the full riff in
-// eight bars. The six eighth notes after the quarter rest are
-// pinned here; bars 4 and 8 hold an Eb for two beats and run
-// two eighth-note triplets (0.33 each, as in the Star Wars
-// pin). The Eb heads print solid black and get a fresh flat
-// sign at every figure; the E naturals keep the plain
-// lettered heads, so the dip always comes back to E natural.
+// Among Us Drip Theme: Jessica Fasbinder MuseScore arrangement (scores/6674915,
+// C minor / Eb major, 4/4, q = 100, 20 played bars = 73 beats). Pattern A/B
+// bars encode at 3.5 beats as written via 14 barMeters entries (D19); Pattern C
+// triplets encode as :0.33 :0.33 :0.33. Range F#4-F#5/Gb5 fits natively on Gigglescape.
+const auTune = api.TUNES.find(x => x.id === "amongusdrip");
+assert.equal(auTune.bpm, 100);
+assert.deepEqual(auTune.meter, [4, 4]);
+assert.ok(!auTune.pickup, "amongusdrip must not have pickup");
+assert.deepEqual(auTune.barMeters, { 0:3.5, 1:3.5, 2:3.5, 4:3.5, 5:3.5, 6:3.5, 8:3.5, 9:3.5, 10:3.5, 12:3.5, 13:3.5, 15:3.5, 16:3.5, 17:3.5 });
+assert.equal(Object.keys(auTune.barMeters).length, 14);
+assert.equal(auTune.casio.startKey, 15);
+assert.equal(auTune.casio.lines.length, 20);
+assert.ok(auTune.casio.lines.every(l => l[1] === ""), "amongusdrip must be instrumental");
+assert.ok(auTune.source && auTune.source.includes("Jessica Fasbinder") && auTune.source.includes("6674915"),
+  "amongusdrip source must attribute Jessica Fasbinder MuseScore 6674915");
+assert.equal(auTune.casio.lines[0][0], "R:0.5 C5:0.5 Eb5:0.5 F5:0.5 F#5:0.5 F5:0.5 Eb5:0.5");
+assert.equal(auTune.casio.lines[1][0], "C5:1.5 Bb4:0.25 Eb5:0.25 C5:1 R:0.5");
+assert.equal(auTune.casio.lines[3][0], "F#5:1.5 R:0.25 R:0.25 Gb5:0.33 F5:0.33 Eb5:0.33 Gb5:0.33 F5:0.33 Eb5:0.33");
+assert.equal(auTune.casio.lines[14][0], "F#4:1.5 R:0.25 R:0.25 R:2");
+assert.equal(auTune.casio.lines[19][0], "D5:4");
+const auSeq = api.buildSequence(auTune.casio, "casio");
+assert.ok(Math.abs(auSeq.reduce((s, e) => s + e.beats, 0) - 73) < 1e-6);
 const amongusN = gigTokens("amongusdrip");
-assert.deepEqual(amongusN.slice(0, 6).map(n => n.pitch.replace(/[+-]/g, "")), ["A", "C", "E", "D#", "E", "C"]);
+assert.deepEqual(amongusN.slice(0, 6).map(n => n.pitch.replace(/[+-]/g, "")), ["C", "D#", "F", "F#", "F", "D#"]);
 assert.deepEqual(amongusN.slice(0, 6).map(n => n.beats), [0.5, 0.5, 0.5, 0.5, 0.5, 0.5]);
-assert.deepEqual(amongusN.slice(16, 23).map(n => n.pitch.replace(/[+-]/g, "")), ["D#", "D#", "E", "C", "D#", "E", "C"]);
-assert.deepEqual(amongusN.slice(16, 23).map(n => n.beats), [2, 0.33, 0.33, 0.33, 0.33, 0.33, 0.33]);
-assert.deepEqual(casioTokens("amongusdrip").slice(0, 6).map(n => n.pitch), ["A4", "C5", "E5", "Eb5", "E5", "C5"]);
+assert.deepEqual(amongusN.slice(16, 23).map(n => n.pitch.replace(/[+-]/g, "")), ["F#", "F#", "F", "D#", "F#", "F", "D#"]);
+assert.deepEqual(amongusN.slice(16, 23).map(n => n.beats), [1.5, 0.33, 0.33, 0.33, 0.33, 0.33, 0.33]);
+assert.equal(amongusN[0].key, 8, "Among Us Drip Gigglescape must start on C5 (key 8)");
+assert.ok(!api.generateGigVariant(auTune).start.includes("fold"),
+  "Among Us Drip F#4-F#5 fits on Gigglescape without octave folding");
+assert.deepEqual(casioTokens("amongusdrip").slice(0, 6).map(n => n.pitch), ["C5", "Eb5", "F5", "F#5", "F5", "Eb5"]);
 
 // Toxic (BoyWithUke) (Betacustic beginner sheet MN0253792,
 // A minor, cut time with the half note at 90 - the app runs
