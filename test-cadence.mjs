@@ -339,15 +339,50 @@ const itsLineSums = itsTune.casio.lines.map(l => l[0].split(/\s+/).filter(Boolea
 assert.deepEqual(itsLineSums, [0.5,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,2.5]);
 assert.equal(itsLineSums.reduce((a, b) => a + b, 0), 48);
 
-// Married Life (Up): Betacustic beginner sheet (Musicnotes MN0233977,
-// F major, 3/4, q=100), main strain bars 5-10: dotted-half F opening,
-// F A G eighth-note answer, rests folded into the preceding hold.
+// Married Life (Up): Hannah Acheson arrangement (MuseScore scores/6653233,
+// no key signature / G-major tonality, 3/4, q=160, 113 written bars with 5-20
+// repeated and bars 1-3 intro rests omitted = 126 played lines / 378 beats).
+// Upper-voice extraction on bars 61-64 and 113; 8va up to F6 folds down on gig.
+const mlTune = api.TUNES.find(x => x.id === "marriedlife");
+assert.equal(mlTune.bpm, 160);
+assert.deepEqual(mlTune.meter, [3, 4]);
+assert.equal(mlTune.casio.startKey, 15);
+assert.equal(mlTune.casio.lines.length, 126);
+assert.ok(mlTune.source && mlTune.source.includes("Hannah Acheson") && mlTune.source.includes("6653233"),
+  "marriedlife source must attribute Hannah Acheson MuseScore 6653233");
+assert.equal(mlTune.casio.lines[0][0], "R:1 R:0.5 C5:0.5 E5:0.5 C5:0.5");
+const mlAll = casioAllTokens("marriedlife");
+assert.deepEqual(mlAll.slice(0, 5).map(n => [n.kind, n.pitch, n.beats]), [
+  ["rest", "R", 1], ["rest", "R", 0.5], ["note", "C5", 0.5], ["note", "E5", 0.5], ["note", "C5", 0.5]
+]);
+assert.deepEqual(
+  mlTune.casio.lines.slice(1, 17).map(l => l[0]),
+  mlTune.casio.lines.slice(17, 33).map(l => l[0]),
+  "bars 5-20 repeat must expand identically in lines 1..16 and 17..32"
+);
+const mlSeq = api.buildSequence(mlTune.casio, "casio");
+assert.equal(mlSeq.reduce((s, e) => s + e.beats, 0), 378);
+const mlTie29 = mlSeq.find(e => e.lineIdx === 41 && e.kind === "note");
+assert.equal(mlTie29.totalBeats, 4, "bar 29->30 B5:3~ -> B5:1 must tie (4 beats)");
+const mlTie33 = mlSeq.find(e => e.lineIdx === 45 && e.kind === "note");
+assert.equal(mlTie33.totalBeats, 6, "bar 33->34 F6:3~ -> F6:3 must tie (6 beats)");
+assert.deepEqual(mlTune.casio.lines.slice(73, 77).map(l => l[0]), [
+  "R:1 E5:1 F5:1",
+  "G5:1.5 A5:0.5 B5:1",
+  "R:1 G5:1 A5:1",
+  "B5:1 R:0.5 C5:0.5 E5:0.5 C5:0.5"
+]);
+const mlTie65 = mlSeq.find(e => e.lineIdx === 77 && e.kind === "note");
+assert.equal(mlTie65.totalBeats, 10, "bars 65-68 B4 tie chain must total 10 beats");
+const mlTie69 = mlSeq.find(e => e.lineIdx === 81 && e.kind === "note");
+assert.equal(mlTie69.totalBeats, 10, "bars 69-72 B4 tie chain must total 10 beats");
+const mlTie109 = mlSeq.find(e => e.lineIdx === 121 && e.kind === "note");
+assert.equal(mlTie109.totalBeats, 12, "bars 109-112 G5 tie chain must total 12 beats");
+assert.equal(mlTune.casio.lines[125][0], "C4:3");
 const ml = gigTokens("marriedlife");
-assert.deepEqual(ml.slice(0, 4).map(n => n.pitch.replace(/[+-]/g, "")), ["F","F","A","G"]);
-assert.deepEqual(ml.slice(0, 4).map(n => n.beats), [3,0.5,0.5,0.5]);
-assert.equal(ml[8].beats, 2, "Married Life C+ is a half note before its unfolded eighth rest");
-const mlAll = gigAllTokens("marriedlife");
-assert.deepEqual(mlAll.slice(11, 13).map(n => [n.kind, n.beats]), [["note", 2], ["rest", 0.5]]);
+assert.equal(ml[0].key, 8, "Married Life Gigglescape starts on C5 (key 8)");
+assert.ok(api.generateGigVariant(mlTune).start.includes("above the board's highest C"),
+  "Married Life Gigglescape start must note high-note folding");
 
 // My Heart Will Go On: sim10 Beginner arrangement (MuseScore scores/5128232,
 // F major modulating to D major, 4/4, q=76, 78 played lines / 304 beats).
@@ -1259,7 +1294,7 @@ for (const tid of ["interstellar","pinkpanther","bloodymary","allofme","miraculo
   const seq = api.buildSequence(t.casio, "casio");
   assert.ok(seq.some(e => e.kind === "rest"), `${tid} must contain restored rest tokens`);
 }
-for (const tid of ["interstellar","myheartwillgoon","pinkpanther","oceans","rewritethestars","toxic","tryeverything","allisfound","shallow","godzilla","leanonme","showyourself"]) {
+for (const tid of ["interstellar","marriedlife","myheartwillgoon","pinkpanther","oceans","rewritethestars","toxic","tryeverything","allisfound","shallow","godzilla","leanonme","showyourself"]) {
   const t = api.TUNES.find(x => x.id === tid);
   const seq = api.buildSequence(t.casio, "casio");
   assert.ok(seq.some(e => e.tiedContinuation), `${tid} must contain merged cross-bar ties`);
@@ -1557,7 +1592,7 @@ const makeMockCtx = (opts = {}) => {
 // ============ Gigglescape generation parity tests (Step 5) ============
 assert.ok(!/gig:\{/.test(html), "hand-authored gig variants must be removed");
 {
-  const WIDE_SPAN_TUNES = new Set(["interstellar","sweden","fnaf","leanonme","megalovania","oceans"]);
+  const WIDE_SPAN_TUNES = new Set(["interstellar","marriedlife","sweden","fnaf","leanonme","megalovania","oceans"]);
   const LETTERS = ["C","D","E","F","G","A","B"];
   for (const t of api.TUNES) {
     const gig = api.generateGigVariant(t);
