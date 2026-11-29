@@ -474,14 +474,32 @@ const rmLineSums = rmTune.casio.lines.map(l => l[0].split(/\s+/).filter(Boolean)
 assert.deepEqual(rmLineSums, [4, 4, 4, 4, 3.5, 4, 3.5, 4, 4]);
 assert.equal(rmLineSums.reduce((a, b) => a + b, 0), 35);
 
-// He's A Pirate: Betacustic beginner sheet (Musicnotes MN0226291,
-// D minor, 6/8, dotted-quarter = 80, so bpm 120 in quarter beats):
-// the D gallop bars, then the D-D-E / F-F-G / E-E-D-C answer.
-// The low A3 sits under the Gigglescape board, so gig plays +12.
+// He's A Pirate: onnikoivisto Easy Piano arrangement (MuseScore scores/3992921,
+// D minor, 6/8, bpm 190, 86 written bars played linearly / 258 beats).
+// Range A3-B5: bars 6, 10, 14 A3 pickups fold up +12 to A4 on Gigglescape.
+const hpTune = api.TUNES.find(x => x.id === "hesapirate");
+assert.equal(hpTune.bpm, 190);
+assert.deepEqual(hpTune.meter, [6, 8]);
+assert.equal(hpTune.casio.startKey, 9);
+assert.equal(hpTune.casio.lines.length, 86);
+assert.ok(!hpTune.casio.twoHands, "hesapirate must not have twoHands data");
+assert.ok(hpTune.source && hpTune.source.includes("onnikoivisto") && hpTune.source.includes("3992921"),
+  "hesapirate source must attribute onnikoivisto MuseScore 3992921");
+assert.equal(hpTune.casio.lines[0][0], "D4:1 D4:0.5 D4:1 D4:0.5");
+assert.equal(hpTune.casio.lines[0][1], "He's a pi-rate");
+assert.ok(hpTune.casio.lines.slice(1).every(l => l[1] === ""), "hesapirate lines 2-86 must have empty lyrics");
+assert.equal(hpTune.casio.lines[40][0], "A4:3");
+assert.equal(hpTune.casio.lines[44][0], "C#4:1.5 R:0.5 F4:0.5 G4:0.5");
+assert.equal(hpTune.casio.lines[60][0], "D4:2 D5:0.5 E5:0.5");
+assert.equal(hpTune.casio.lines[85][0], "D4:3");
+const hpSeq = api.buildSequence(hpTune.casio, "casio");
+assert.equal(hpSeq.reduce((s, e) => s + e.beats, 0), 258);
 const hp = gigTokens("hesapirate");
+assert.deepEqual(hp.slice(0, 4).map(n => n.pitch.replace(/[+-]/g, "")), ["D","D","D","D"]);
 assert.deepEqual(hp.slice(0, 4).map(n => n.beats), [1,0.5,1,0.5]);
-assert.deepEqual(hp.slice(27, 31).map(n => n.pitch.replace(/[+-]/g, "")), ["D","D","D","E"]);
-assert.deepEqual(hp.slice(27, 31).map(n => n.beats), [1,1,0.5,0.5]);
+assert.equal(hp[0].key, 2, "He's A Pirate Gigglescape must start on D4 (key 2)");
+assert.ok(api.generateGigVariant(hpTune).start.includes("below the board's lowest C"),
+  "He's A Pirate Gigglescape start must note low-note folding");
 
 // How Far I'll Go: Betacustic beginner sheet (Musicnotes MN0222533,
 // F major, 4/4, q=70), full page-1 preview (10 bars): syncopated
@@ -1592,7 +1610,7 @@ const makeMockCtx = (opts = {}) => {
 // ============ Gigglescape generation parity tests (Step 5) ============
 assert.ok(!/gig:\{/.test(html), "hand-authored gig variants must be removed");
 {
-  const WIDE_SPAN_TUNES = new Set(["interstellar","marriedlife","sweden","fnaf","leanonme","megalovania","oceans"]);
+  const WIDE_SPAN_TUNES = new Set(["interstellar","marriedlife","hesapirate","sweden","fnaf","leanonme","megalovania","oceans"]);
   const LETTERS = ["C","D","E","F","G","A","B"];
   for (const t of api.TUNES) {
     const gig = api.generateGigVariant(t);
