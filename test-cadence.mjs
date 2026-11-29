@@ -565,14 +565,37 @@ const br = gigTokens("wedonttalkaboutbruno");
 assert.deepEqual(br.slice(0, 3).map(n => n.pitch.replace(/[+-]/g, "")), ["D#","A","D#"]);
 assert.deepEqual(br.slice(0, 3).map(n => n.beats), [0.5,0.5,0.5]);
 
-// A Whole New World: Betacustic beginner sheet (Musicnotes
-// MN0231731, D major, 4/4, q=80; link via the SLOW tutorial twin -
-// the main video's description carried no sheet link), page-1
-// preview (10 bars): paired-eighth phrases with slur arcs, a D#
-// chromatic note in the Em6 bar, low A whole notes. Range A3-G4
-// sits under the Gigglescape board, so gig plays +12.
+// A Whole New World: thedawn41182 / arr. Dawn Cunningham (MuseScore
+// scores/7426313, D major -> F major at w29, 4/4, q = 80, 67 played bars
+// expanding 1st ending w7-w8 -> 2nd ending w9..w61 = 260.5 beats).
+// Parallel-figure resolutions on w8/w14 (D16) and w21 (D17); six short
+// phrase-ending bars (idx 27, 46, 53 at 2.5; 56, 57, 64 at 3.0) encoded
+// as read so tune is NEEDS_SOURCE_CHECK and carries RHYTHM_CHECK_PENDING chip.
+assert.ok(api.RHYTHM_CHECK_PENDING.has("awholenewworld"), "awholenewworld must carry RHYTHM_CHECK_PENDING chip");
+const wnTune = api.TUNES.find(x => x.id === "awholenewworld");
+assert.equal(wnTune.bpm, 80);
+assert.deepEqual(wnTune.meter, [4, 4]);
+assert.ok(!wnTune.barMeters, "awholenewworld must not use barMeters (NEEDS_SOURCE_CHECK)");
+assert.equal(wnTune.casio.startKey, 15);
+assert.equal(wnTune.casio.lines.length, 67);
+assert.ok(wnTune.source && wnTune.source.includes("thedawn41182") && wnTune.source.includes("7426313"),
+  "awholenewworld source must attribute thedawn41182 MuseScore 7426313");
+assert.deepEqual(
+  wnTune.casio.lines.slice(0, 6).map(l => l[0]),
+  wnTune.casio.lines.slice(8, 14).map(l => l[0]),
+  "bars 1-6 repeat must expand identically in lines 0..5 and 8..13"
+);
+assert.equal(wnTune.casio.lines[7][0], "D5:1.5 B4:0.5 A4:0.5 D5:1.5");
+assert.equal(wnTune.casio.lines[19][0], "D5:1.5 B4:0.5 A4:0.5 D5:1.5");
+assert.equal(wnTune.casio.lines[26][0], "A4:1 B4:0.5 C#5:0.5 D5:1.5 E5:0.5");
+assert.ok(wnTune.casio.lines[38][0].startsWith("F#5:1.5 "), "bar 33 must keep confirmed F#5");
+const wnSum = l => l[0].split(/\s+/).filter(Boolean).reduce((s, x) => s + api.tokenBeats(x), 0);
+for (const idx of [27, 46, 53]) assert.ok(Math.abs(wnSum(wnTune.casio.lines[idx]) - 2.5) < 1e-4, `idx ${idx} must sum to 2.5`);
+for (const idx of [56, 57, 64]) assert.equal(wnSum(wnTune.casio.lines[idx]), 3, `idx ${idx} must sum to 3.0`);
+const wnSeq = api.buildSequence(wnTune.casio, "casio");
+assert.ok(Math.abs(wnSeq.reduce((s, e) => s + e.beats, 0) - 260.5) < 1e-9, "awholenewworld must total 260.5 beats");
 const wn = gigTokens("awholenewworld");
-assert.deepEqual(wn.slice(0, 3).map(n => n.pitch.replace(/[+-]/g, "")), ["F#","E","G"]);
+assert.deepEqual(wn.slice(0, 3).map(n => n.pitch.replace(/[+-]/g, "")), ["C#","B","D"]);
 assert.deepEqual(wn.slice(0, 3).map(n => n.beats), [1,0.5,0.5]);
 
 // A Thousand Years: Betacustic beginner sheet (Musicnotes MN0232640,
@@ -1330,9 +1353,9 @@ assert.equal(api.tokenBeats("R"), 1);
   assert.ok(restFirstLabel === "Starts on C4" || restFirstLabel === "Starts on C");
 }
 
-// Bar-sum validation across TUNES (65 complete tunes pass strict bar-sum checks)
+// Bar-sum validation across TUNES (64 complete tunes pass strict bar-sum checks)
 const NEEDS_SOURCE_CHECK = new Set([
-  "rememberme","someonelikeyou","whatawonderfulworld"
+  "awholenewworld","rememberme","someonelikeyou","whatawonderfulworld"
 ]);
 const LEGACY_UNMETERED = new Set([
   "mary","oldmac","londonbridge","rowboat","wheels",
@@ -1384,7 +1407,7 @@ for (const t of api.TUNES) {
       `${t.id} total ${total} (pickup ${pickup}, compEnd=${hasComplementaryEnd}) not multiple of ${barBeats}`);
   }
 }
-assert.equal(barValidatedCount, 65, "expected 65 bar-sum validated tunes");
+assert.equal(barValidatedCount, 64, "expected 64 bar-sum validated tunes");
 
 // Verify restored rests & ties on key tunes
 for (const tid of ["interstellar","pinkpanther","bloodymary","allofme","miraculous","oceans","faded","beautifulinwhite","rewritethestars","bohemianrhapsody","hereiamtoworship","toxic","tryeverything","gravityfalls","fnaf","amongusdrip","amilliondreams","athousandyears","hallelujah","allisfound","overtherainbow","shallow","perfect","howfarillgo","hesapirate","awholenewworld","canthelpfalling","diewithasmile","flymetothemoon","letitgo","megalovania","dancemonkey","godzilla","marriedlife","myheartwillgoon","wedonttalkaboutbruno","countonme","flowers","leanonme","peaches","rememberme","riverflowsinyou","showyourself","wearethechampions","someonelikeyou","whatawonderfulworld"]) {
@@ -1755,7 +1778,7 @@ assert.ok(!/gig:\{/.test(html), "hand-authored gig variants must be removed");
   assert.deepEqual(pilotTunes.map(t => t.id).sort(), EXPECTED_PILOT, "only the 6 Phase 1 pilot tunes may have twoHands data");
   assert.deepEqual(
     Array.from(api.RHYTHM_CHECK_PENDING).sort(),
-    ["rememberme","someonelikeyou","whatawonderfulworld"],
+    ["awholenewworld","rememberme","someonelikeyou","whatawonderfulworld"],
     "RHYTHM_CHECK_PENDING set must match unverified tunes"
   );
 
