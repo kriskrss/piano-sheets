@@ -1382,19 +1382,48 @@ assert.deepEqual(peachesN.slice(0, 5).map(n => n.beats), [1, 0.5, 1, 0.5, 1]);
 assert.equal(peachesN[19].beats, 2.5, "Peaches bar 5-6 tied B must merge to 2.5 beats");
 
 
-// We Are The Champions (Betacustic beginner sheet MN0235840,
-// A minor, 12/8, dotted-quarter = 64, so bpm 96), page-1
-// preview: pickup + 9 bars, lettered heads. The verse pattern
-// is a dotted-half hold plus three eighths per bar; bar 3's
-// rests leave the bar an eighth short on paper (notes are all
-// eighths, rests dropped). Bar 7 alternates eighths and
-// quarters up to G5 (its hollow C is a quarter by bar
-// arithmetic); bar 8 is a 6/8 bar with one dotted G; bar 9
-// rocks A-G in quarter/eighth pairs into a dotted quarter.
+// We Are The Champions: Dick Schmitt MuseScore lead sheet (scores/23395870,
+// C minor / Eb major, 6/8 at dotted-quarter = 64 / q = 96, 80 played bars =
+// 238.5 beats). Pickup bar 1 is 1.5 beats via barMeters { 0: 1.5 }. Pass 1
+// ties C5:3~ across bars 32-33 (w33-w34); Pass 2 leaves bar 64 (w33) untied
+// before the 2nd ending R:3 (w39). Range F4-G5 fits natively on Gigglescape.
+const wacTune = api.TUNES.find(x => x.id === "wearethechampions");
+assert.equal(wacTune.bpm, 96);
+assert.deepEqual(wacTune.meter, [6, 8]);
+assert.ok(!wacTune.pickup, "wearethechampions must not have pickup");
+assert.deepEqual(wacTune.barMeters, { 0: 1.5 });
+assert.equal(wacTune.casio.startKey, 13);
+assert.equal(wacTune.casio.lines.length, 80);
+assert.ok(wacTune.source && wacTune.source.includes("Dick Schmitt") && wacTune.source.includes("23395870"),
+  "wearethechampions source must attribute Dick Schmitt MuseScore 23395870");
+assert.equal(wacTune.casio.lines[0][0], "Bb4:0.5 C5:0.5 Bb4:0.5");
+assert.equal(wacTune.casio.lines[13][0], "F4:1.5 C5:0.5 E5:0.5 Eb5:0.5");
+assert.equal(wacTune.casio.lines[16][0], "Eb5:1.5 Eb5:0.5 G5:0.5 Eb5:0.5");
+assert.equal(wacTune.casio.lines[22][0], "D5:1.5 D5:0.5 R:0.5 R:0.5");
+assert.equal(wacTune.casio.lines[31][0], "C5:3~");
+assert.equal(wacTune.casio.lines[32][0], "C5:3");
+assert.equal(wacTune.casio.lines[63][0], "C5:3");
+assert.equal(wacTune.casio.lines[64][0], "R:3");
+assert.equal(wacTune.casio.lines[66][0], "R:1 Eb5:0.5 F5:0.5 Eb5:0.5 F5:0.5");
+assert.equal(wacTune.casio.lines[67][0], "Eb5:1.5 Eb5:0.5 G5:0.5 Eb5:0.5");
+assert.equal(wacTune.casio.lines[77][0], "Bb4:1.5 Eb5:0.5 F5:1");
+assert.equal(wacTune.casio.lines[78][0], "Bb4:1.5 Eb5:0.5 F5:1");
+assert.equal(wacTune.casio.lines[79][0], "R:3");
+const wacSeq = api.buildSequence(wacTune.casio, "casio");
+assert.equal(wacSeq.reduce((s, e) => s + e.beats, 0), 238.5);
+const wacTie = wacSeq.find(e => e.lineIdx === 31 && e.kind === "note");
+assert.equal(wacTie.tied, true, "Pass 1 w33 C5:3~ must be tied");
+assert.equal(wacTie.totalBeats, 6, "Pass 1 w33->w34 tie must merge to 6 beats");
+const wacUntied = wacSeq.find(e => e.lineIdx === 63 && e.kind === "note");
+assert.equal(wacUntied.tied, false, "Pass 2 w33 C5:3 must be untied before R:3");
+assert.equal(wacUntied.totalBeats, 3, "Pass 2 w33 must stay 3 beats");
 const championsN = gigTokens("wearethechampions");
-assert.deepEqual(championsN.slice(0, 7).map(n => n.pitch.replace(/[+-]/g, "")), ["E", "G", "A", "A", "E", "G", "B"]);
-assert.deepEqual(championsN.slice(0, 7).map(n => n.beats), [0.5, 0.5, 0.5, 3, 0.5, 0.5, 0.5]);
-assert.deepEqual(championsN.slice(38, 45).map(n => n.beats), [1, 0.5, 1, 0.5, 1, 0.5, 1.5]);
+assert.deepEqual(championsN.slice(0, 6).map(n => n.pitch.replace(/[+-]/g, "")), ["A#", "C", "A#", "C", "A#", "C"]);
+assert.deepEqual(championsN.slice(0, 6).map(n => n.beats), [0.5, 0.5, 0.5, 1.5, 0.5, 1.5]);
+assert.equal(championsN[0].key, 6, "We Are The Champions Gigglescape must start on A#4 (key 6)");
+assert.ok(!api.generateGigVariant(wacTune).start.includes("fold"),
+  "We Are The Champions F4-G5 fits on Gigglescape without octave folding");
+assert.deepEqual(casioTokens("wearethechampions").slice(0, 5).map(n => n.pitch), ["Bb4", "C5", "Bb4", "C5", "Bb4"]);
 
 
 // Megalovania (Betacustic beginner sheet MN0235130, D minor,
