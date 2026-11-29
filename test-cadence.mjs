@@ -876,17 +876,37 @@ const fnafN = gigTokens("fnaf");
 assert.deepEqual(fnafN.slice(0, 3).map(n => n.pitch.replace(/[+-]/g, "")), ["G", "A", "G"]);
 assert.deepEqual(fnafN.slice(0, 3).map(n => n.beats), [1, 0.75, 0.25]);
 
-// Gravity Falls Theme: Betacustic beginner sheet (Musicnotes
-// MN0231591, D minor, 4/4, q = 140), page-1 preview (15 bars,
-// lettered heads). Bars 1-4 loop an eighth-note arpeggio riff;
-// in the A-major bars every C is sharp (marked once, carries
-// through the bar). Bars 5-12 are long held notes (dotted half
-// + quarter, whole notes, half-note pairs); bars 13 and 15 are
-// three quarters after a quarter rest. Bar totals checked
-// against beams, dots and note spacing.
+// Gravity Falls Theme: Beigehere MuseScore Easy Version (scores/2284946,
+// D minor / F major, 4/4, q = 165, 19 played bars = written bars 5-23 with
+// the 4 silent intro bars trimmed = 76 beats). Bar 15 (written 19) takes
+// the top voice Bb4 of the Bb/G dyad; range E4-C#5 fits natively on Gigglescape.
+const gfTune = api.TUNES.find(x => x.id === "gravityfalls");
+assert.equal(gfTune.bpm, 165);
+assert.deepEqual(gfTune.meter, [4, 4]);
+assert.ok(!gfTune.pickup, "gravityfalls must not have pickup");
+assert.ok(!gfTune.barMeters, "gravityfalls must not have barMeters");
+assert.equal(gfTune.casio.startKey, 11);
+assert.equal(gfTune.casio.lines.length, 19);
+assert.ok(gfTune.casio.lines.every(l => l[1] === ""), "gravityfalls must be instrumental");
+assert.ok(gfTune.source && gfTune.source.includes("Beigehere") && gfTune.source.includes("2284946"),
+  "gravityfalls source must attribute Beigehere MuseScore 2284946");
+assert.equal(gfTune.casio.lines[0][0], "F4:3 A4:1");
+assert.equal(gfTune.casio.lines[2][0], "Bb4:1.5 A4:1.5 C5:1");
+assert.equal(gfTune.casio.lines[8][0], "R:1 E4:1 E4:1 E4:1");
+assert.equal(gfTune.casio.lines[12][0], "A4:2 C#5:2");
+assert.equal(gfTune.casio.lines[13][0], "C5:0.5 Bb4:0.5 C5:0.5 Bb4:0.5 A4:0.5 C#5:0.5 Bb4:0.5 A4:0.5");
+assert.equal(gfTune.casio.lines[14][0], "Bb4:1 R:1 Bb4:1 R:1");
+assert.equal(gfTune.casio.lines[15][0], "R:0.5 C#5:0.5 A4:1 C#5:1 A4:1");
+assert.equal(gfTune.casio.lines[18][0], "R:0.5 A4:0.5 C5:0.5 A4:0.5 C5:2");
+const gfSeq = api.buildSequence(gfTune.casio, "casio");
+assert.equal(gfSeq.reduce((s, e) => s + e.beats, 0), 76);
 const gravityfallsN = gigTokens("gravityfalls");
-assert.deepEqual(gravityfallsN.slice(0, 3).map(n => n.pitch.replace(/[+-]/g, "")), ["F", "D", "A"]);
-assert.deepEqual(gravityfallsN.slice(0, 3).map(n => n.beats), [0.5, 0.5, 0.5]);
+assert.deepEqual(gravityfallsN.slice(0, 6).map(n => n.pitch.replace(/[+-]/g, "")), ["F", "A", "A", "A#", "A", "C"]);
+assert.deepEqual(gravityfallsN.slice(0, 6).map(n => n.beats), [3, 1, 4, 1.5, 1.5, 1]);
+assert.equal(gravityfallsN[0].key, 4, "Gravity Falls Gigglescape must start on F4 (key 4)");
+assert.ok(!api.generateGigVariant(gfTune).start.includes("fold"),
+  "Gravity Falls E4-C#5 fits on Gigglescape without octave folding");
+assert.deepEqual(casioTokens("gravityfalls").slice(0, 6).map(n => n.pitch), ["F4", "A4", "A4", "Bb4", "A4", "C5"]);
 
 // Silent Night: Betacustic beginner sheet (Musicnotes
 // MN0245145, C major, 3/4, q = 80), page-1 preview (12 bars,
