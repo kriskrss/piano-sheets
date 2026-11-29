@@ -598,14 +598,41 @@ const wn = gigTokens("awholenewworld");
 assert.deepEqual(wn.slice(0, 3).map(n => n.pitch.replace(/[+-]/g, "")), ["C#","B","D"]);
 assert.deepEqual(wn.slice(0, 3).map(n => n.beats), [1,0.5,0.5]);
 
-// A Thousand Years: Betacustic beginner sheet (Musicnotes MN0232640,
-// C major, 6/8, dotted-quarter = 50, so bpm 75 in quarter beats),
-// page-1 preview (15 bars): dotted-quarter pairs, a sixteenth-note
-// pair in bar 2, beamed eighth-note descents; bar 13's closing rest
-// is folded into the final E.
+// A Thousand Years: pat_at (MuseScore scores/2782296, Bb major, 6/8 at
+// 3 quarter-beats/bar, dotted-q = 50 -> bpm 75, 105 played bars expanding
+// 50-57 repeat and trimming silent outro 98-107 = 318.75 beats).
+// Parallel fixes on w25/w27 (D25) and w54 x2 (D26); six barMeters entries
+// for as-read w19/w29/w45/w55x2/w63 plus as-read 3.5-beat w87/w95 keep it
+// in NEEDS_SOURCE_CHECK (D27) with RHYTHM_CHECK_PENDING chip.
+assert.ok(api.RHYTHM_CHECK_PENDING.has("athousandyears"), "athousandyears must carry RHYTHM_CHECK_PENDING chip");
+const atyTune = api.TUNES.find(x => x.id === "athousandyears");
+assert.equal(atyTune.bpm, 75);
+assert.deepEqual(atyTune.meter, [6, 8]);
+assert.deepEqual(atyTune.barMeters, { 18: 3.5, 28: 3.5, 44: 3.5, 54: 3.5, 62: 3.5, 70: 3.25 });
+assert.equal(atyTune.casio.startKey, 16);
+assert.equal(atyTune.casio.lines.length, 105);
+assert.ok(atyTune.source && atyTune.source.includes("pat_at") && atyTune.source.includes("2782296"),
+  "athousandyears source must attribute pat_at MuseScore 2782296");
+assert.deepEqual(
+  atyTune.casio.lines.slice(49, 57).map(l => l[0]),
+  atyTune.casio.lines.slice(57, 65).map(l => l[0]),
+  "bars 50-57 repeat must expand identically in lines 49..56 and 57..64"
+);
+assert.equal(atyTune.casio.lines[24][0], atyTune.casio.lines[49][0]);
+assert.equal(atyTune.casio.lines[26][0], atyTune.casio.lines[49][0]);
+assert.equal(atyTune.casio.lines[53][0], atyTune.casio.lines[69][0]);
+assert.equal(atyTune.casio.lines[61][0], atyTune.casio.lines[69][0]);
+assert.equal(atyTune.casio.lines[94][0], "G4:1 R:0.5 Bb4:0.5 C5:0.5 Bb4:0.25 Bb4:0.5 C5:0.25");
+assert.equal(atyTune.casio.lines[102][0], atyTune.casio.lines[94][0]);
+const atySum = l => l[0].split(/\s+/).filter(Boolean).reduce((s, x) => s + api.tokenBeats(x), 0);
+for (const [idx, expected] of Object.entries(atyTune.barMeters)) {
+  assert.equal(atySum(atyTune.casio.lines[Number(idx)]), expected, `barMeters[${idx}] sum mismatch`);
+}
+const atySeq = api.buildSequence(atyTune.casio, "casio");
+assert.ok(Math.abs(atySeq.reduce((s, e) => s + e.beats, 0) - 318.75) < 1e-9, "athousandyears must total 318.75 beats");
 const aty = gigTokens("athousandyears");
-assert.deepEqual(aty.slice(0, 4).map(n => n.pitch.replace(/[+-]/g, "")), ["E","E","E","D"]);
-assert.deepEqual(aty.slice(0, 6).map(n => n.beats), [1.5,1.5,1.5,1,0.25,0.25]);
+assert.deepEqual(aty.slice(0, 4).map(n => n.pitch.replace(/[+-]/g, "")), ["D","D","D","C"]);
+assert.deepEqual(aty.slice(0, 4).map(n => n.beats), [1.5,1.5,1.5,1.5]);
 
 // Perfect: Betacustic beginner sheet (Musicnotes MN0231886,
 // G major, 12/8, dotted-quarter = 54, so bpm 81 in quarter beats),
@@ -1353,9 +1380,9 @@ assert.equal(api.tokenBeats("R"), 1);
   assert.ok(restFirstLabel === "Starts on C4" || restFirstLabel === "Starts on C");
 }
 
-// Bar-sum validation across TUNES (64 complete tunes pass strict bar-sum checks)
+// Bar-sum validation across TUNES (63 complete tunes pass strict bar-sum checks)
 const NEEDS_SOURCE_CHECK = new Set([
-  "awholenewworld","rememberme","someonelikeyou","whatawonderfulworld"
+  "athousandyears","awholenewworld","rememberme","someonelikeyou","whatawonderfulworld"
 ]);
 const LEGACY_UNMETERED = new Set([
   "mary","oldmac","londonbridge","rowboat","wheels",
@@ -1407,7 +1434,7 @@ for (const t of api.TUNES) {
       `${t.id} total ${total} (pickup ${pickup}, compEnd=${hasComplementaryEnd}) not multiple of ${barBeats}`);
   }
 }
-assert.equal(barValidatedCount, 64, "expected 64 bar-sum validated tunes");
+assert.equal(barValidatedCount, 63, "expected 63 bar-sum validated tunes");
 
 // Verify restored rests & ties on key tunes
 for (const tid of ["interstellar","pinkpanther","bloodymary","allofme","miraculous","oceans","faded","beautifulinwhite","rewritethestars","bohemianrhapsody","hereiamtoworship","toxic","tryeverything","gravityfalls","fnaf","amongusdrip","amilliondreams","athousandyears","hallelujah","allisfound","overtherainbow","shallow","perfect","howfarillgo","hesapirate","awholenewworld","canthelpfalling","diewithasmile","flymetothemoon","letitgo","megalovania","dancemonkey","godzilla","marriedlife","myheartwillgoon","wedonttalkaboutbruno","countonme","flowers","leanonme","peaches","rememberme","riverflowsinyou","showyourself","wearethechampions","someonelikeyou","whatawonderfulworld"]) {
@@ -1778,7 +1805,7 @@ assert.ok(!/gig:\{/.test(html), "hand-authored gig variants must be removed");
   assert.deepEqual(pilotTunes.map(t => t.id).sort(), EXPECTED_PILOT, "only the 6 Phase 1 pilot tunes may have twoHands data");
   assert.deepEqual(
     Array.from(api.RHYTHM_CHECK_PENDING).sort(),
-    ["awholenewworld","rememberme","someonelikeyou","whatawonderfulworld"],
+    ["athousandyears","awholenewworld","rememberme","someonelikeyou","whatawonderfulworld"],
     "RHYTHM_CHECK_PENDING set must match unverified tunes"
   );
 
