@@ -1077,18 +1077,47 @@ assert.deepEqual(tryeverythingN.slice(0, 4).map(n => n.pitch.replace(/[+-]/g, ""
 assert.deepEqual(tryeverythingN.slice(0, 4).map(n => n.beats), [1, 1, 1, 1]);
 
 
-// Count On Me: Betacustic beginner sheet (Musicnotes
-// MN0261377, C major, 4/4, q=176), page-1 preview (13 bars,
-// lettered heads). Two intro bars of rests are skipped; the
-// strain opens on the G-A-C pickup with the C tied over the
-// barline (merged to 1.5). Bars 5 and 13 rock E-D in eighths
-// into two quarters; bar 6s last eighth ties into bar 7s
-// dotted half (merged to a 3.5 hold on the last note of
-// line 4). Rests inside bars are dropped.
+// Count On Me: bn692834 MuseScore lead sheet (scores/9484915,
+// C major, 4/4, q = 120, 69 written bars expanded per D33: 1 + 2-48 +
+// 2-47, 49 + 50-65 + D.S. 25-45 + Coda 66-69 = 136 played bars = 544 beats).
+// Bar 45 = A5:4~ (To Coda confirmed); bar 67 = F5:1 E5:0.5 E5:0.5 C5:1 C5:0.5~ E5:0.5.
+// Range A4-A5 fits on Gigglescape without octave folding.
+const comTune = api.TUNES.find(x => x.id === "countonme");
+assert.equal(comTune.bpm, 120);
+assert.deepEqual(comTune.meter, [4, 4]);
+assert.ok(!comTune.barMeters, "countonme must not have barMeters");
+assert.equal(comTune.casio.startKey, 17);
+assert.equal(comTune.casio.lines.length, 136);
+assert.ok(comTune.source && comTune.source.includes("bn692834") && comTune.source.includes("9484915"),
+  "countonme source must attribute bn692834 MuseScore 9484915");
+assert.deepEqual(
+  comTune.casio.lines.slice(1, 47).map(l => l[0]),
+  comTune.casio.lines.slice(48, 94).map(l => l[0]),
+  "bars 2-47 repeat must expand identically in lines 1..46 and 48..93"
+);
+assert.deepEqual(
+  comTune.casio.lines.slice(24, 45).map(l => l[0]),
+  comTune.casio.lines.slice(111, 132).map(l => l[0]),
+  "D.S. al Coda bars 25-45 must expand identically in lines 24..44 and 111..131"
+);
+assert.equal(comTune.casio.lines[47][0], "D5:3 C5:1");
+assert.equal(comTune.casio.lines[94][0], "D5:3 E5:1");
+assert.ok(comTune.casio.lines[43][0].endsWith("F5:0.5"), "bar 44 slur must not carry trailing ~");
+assert.equal(comTune.casio.lines[44][0], "A5:4~");
+assert.equal(comTune.casio.lines[91][0], "A5:4~");
+assert.equal(comTune.casio.lines[131][0], "A5:4~");
+assert.equal(comTune.casio.lines[132][0], "G5:2 R:1 C5:0.5 C5:0.5");
+assert.equal(comTune.casio.lines[133][0], "F5:1 E5:0.5 E5:0.5 C5:1 C5:0.5~ E5:0.5");
+assert.equal(comTune.casio.lines[134][0], "F5:0.5 E5:0.5 D5:0.5 D5:0.5 D5:0.5 E5:1.5");
+assert.equal(comTune.casio.lines[135][0], "E5:1 D5:0.5 E5:0.5 D5:0.5 E5:1.5");
+const comSeq = api.buildSequence(comTune.casio, "casio");
+assert.equal(comSeq.reduce((s, e) => s + e.beats, 0), 544);
 const countonmeN = gigTokens("countonme");
-assert.deepEqual(countonmeN.slice(0, 3).map(n => n.pitch.replace(/[+-]/g, "")), ["G", "A", "C"]);
-assert.deepEqual(countonmeN.slice(0, 3).map(n => n.beats), [0.5, 0.5, 1.5]);
-assert.deepEqual(countonmeN.slice(5, 11).map(n => n.beats), [0.5, 0.5, 0.5, 0.5, 1, 1]);
+assert.deepEqual(countonmeN.slice(0, 3).map(n => n.pitch.replace(/[+-]/g, "")), ["E", "D", "E"]);
+assert.deepEqual(countonmeN.slice(0, 3).map(n => n.beats), [0.5, 0.5, 0.5]);
+assert.equal(countonmeN[0].key, 10, "Count On Me Gigglescape must start on E5 (key 10)");
+assert.ok(!api.generateGigVariant(comTune).start.includes("fold"),
+  "Count On Me A4-A5 fits on Gigglescape without octave folding");
 
 
 // Dance Monkey: Betacustic beginner sheet (Musicnotes
@@ -1851,7 +1880,7 @@ const makeMockCtx = (opts = {}) => {
     assert.equal(tr.value, String(t.bpm), `${t.id}: slider value must equal written ${t.bpm}`);
     assert.equal(tv.textContent, `${t.bpm} bpm`, `${t.id}: #tempoVal must equal "${t.bpm} bpm"`);
   }
-  for (const [tid, expected] of [["sweden",44],["furelise",69],["athousandyears",75],["diewithasmile",78],["perfect",81],["gummybear",89],["bloodymary",103],["countonme",176],["toxic",180]]) {
+  for (const [tid, expected] of [["sweden",44],["furelise",69],["athousandyears",75],["diewithasmile",78],["perfect",81],["gummybear",89],["bloodymary",103],["countonme",120],["toxic",180]]) {
     const t = api.TUNES.find(x => x.id === tid);
     api.setTempo(t.bpm);
     assert.equal(api.tempoBpm(), expected, `${tid} tempo honesty check failed`);
