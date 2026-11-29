@@ -960,17 +960,33 @@ assert.deepEqual(allofmeN.slice(0, 3).map(n => n.pitch.replace(/[+-]/g, "")), ["
 assert.deepEqual(allofmeN.slice(0, 3).map(n => n.beats), [1.5, 0.5, 1]);
 
 
-// Die With A Smile: Betacustic beginner sheet (Musicnotes
-// MN0294217, C major, 6/8, dotted-q = 50, so bpm 75), page-1
-// preview (12 bars, lettered heads). Long dotted holds open
-// the tune; the quick figures are sixteenth pairs and
-// dotted-eighth/sixteenth pairs read off the beams and dots.
-// The dotted-quarter rests in bars 5, 7, 9 and 11 are dropped
-// (the app has no rests). Head positions were checked against
-// the measured staff lines; head fill is not trusted.
+// Die With A Smile: stect MuseScore lead sheet (scores/20279584,
+// A major / F# minor, 6/8 at 3 quarter-beats/bar, dotted-q = 52 so bpm 78,
+// 107 through-composed bars per D31 = 320.5 beats). Bar 38 (idx 37) is 2.5
+// beats as engraved via barMeters { 37: 2.5 }; bars 39-42, 52, 95 follow
+// pixel/browser deciding reads. Range B3-E6 (WIDE_SPAN) folds onto C4-C6 on Gigglescape.
+const dwsTune = api.TUNES.find(x => x.id === "diewithasmile");
+assert.equal(dwsTune.bpm, 78);
+assert.deepEqual(dwsTune.meter, [6, 8]);
+assert.deepEqual(dwsTune.barMeters, { 37: 2.5 });
+assert.equal(dwsTune.casio.startKey, 15);
+assert.equal(dwsTune.casio.lines.length, 107);
+assert.ok(dwsTune.source && dwsTune.source.includes("stect") && dwsTune.source.includes("20279584"),
+  "diewithasmile source must attribute stect MuseScore 20279584");
+assert.equal(dwsTune.casio.lines[37][0], "R:0.5 E5:0.25 F5:0.25 A5:0.25 G5:0.25 F5:0.25 E5:0.25 F5:0.5");
+assert.equal(dwsTune.casio.lines[38][0], "E5:0.25 B4:0.25 C#5:1~ C#5:1 R:0.5");
+assert.equal(dwsTune.casio.lines[51][0], "B5:0.25 A5:0.25 B5:0.25 A5:0.25 B5:0.25 A5:0.25 B5:0.5 B5:0.5 B5:0.25 A5:0.25");
+assert.equal(dwsTune.casio.lines[94][0], "E6:1.5~ E6:0.5 E6:0.5 D6:0.5");
+assert.equal(dwsTune.casio.lines[97][0], "D#5:1.5 E5:0.5 D5:0.5 C#5:0.5");
+assert.equal(dwsTune.casio.lines[106][0], "E5:3");
+const dwsSeq = api.buildSequence(dwsTune.casio, "casio");
+assert.ok(Math.abs(dwsSeq.reduce((s, e) => s + e.beats, 0) - 320.5) < 1e-9, "diewithasmile must total 320.5 beats");
 const diewithasmileN = gigTokens("diewithasmile");
-assert.deepEqual(diewithasmileN.slice(0, 3).map(n => n.pitch.replace(/[+-]/g, "")), ["E", "E", "E"]);
-assert.deepEqual(diewithasmileN.slice(0, 3).map(n => n.beats), [3, 1.5, 1.5]);
+assert.deepEqual(diewithasmileN.slice(0, 3).map(n => n.pitch.replace(/[+-]/g, "")), ["C#", "B", "E"]);
+assert.deepEqual(diewithasmileN.slice(0, 3).map(n => n.beats), [0.5, 0.5, 1.5]);
+assert.equal(diewithasmileN[0].key, 8, "Die With A Smile Gigglescape must start on C#5 (key 8)");
+assert.ok(api.generateGigVariant(dwsTune).start.includes("outside the board's C4-C6 range"),
+  "Die With A Smile Gigglescape start must note bidirectional octave folding");
 
 
 // Fur Elise: Betacustic beginner sheet (Musicnotes MN0224232,
@@ -1835,7 +1851,7 @@ const makeMockCtx = (opts = {}) => {
     assert.equal(tr.value, String(t.bpm), `${t.id}: slider value must equal written ${t.bpm}`);
     assert.equal(tv.textContent, `${t.bpm} bpm`, `${t.id}: #tempoVal must equal "${t.bpm} bpm"`);
   }
-  for (const [tid, expected] of [["sweden",44],["furelise",69],["athousandyears",75],["diewithasmile",75],["perfect",81],["gummybear",89],["bloodymary",103],["countonme",176],["toxic",180]]) {
+  for (const [tid, expected] of [["sweden",44],["furelise",69],["athousandyears",75],["diewithasmile",78],["perfect",81],["gummybear",89],["bloodymary",103],["countonme",176],["toxic",180]]) {
     const t = api.TUNES.find(x => x.id === tid);
     api.setTempo(t.bpm);
     assert.equal(api.tempoBpm(), expected, `${tid} tempo honesty check failed`);
@@ -1845,7 +1861,7 @@ const makeMockCtx = (opts = {}) => {
 // ============ Gigglescape generation parity tests (Step 5) ============
 assert.ok(!/gig:\{/.test(html), "hand-authored gig variants must be removed");
 {
-  const WIDE_SPAN_TUNES = new Set(["interstellar","marriedlife","hesapirate","canthelpfalling","overtherainbow","pinkpanther","letitgo","allisfound","iseethelight","sweden","fnaf","leanonme","megalovania","oceans"]);
+  const WIDE_SPAN_TUNES = new Set(["interstellar","marriedlife","hesapirate","canthelpfalling","overtherainbow","pinkpanther","letitgo","allisfound","iseethelight","diewithasmile","sweden","fnaf","leanonme","megalovania","oceans"]);
   const LETTERS = ["C","D","E","F","G","A","B"];
   for (const t of api.TUNES) {
     const gig = api.generateGigVariant(t);
