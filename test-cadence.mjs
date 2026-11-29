@@ -825,15 +825,26 @@ assert.deepEqual(flymetothemoonN.slice(21, 25).map(n => n.beats), [1.5, 0.5, 1, 
 // Lean On Me: Betacustic beginner sheet (Musicnotes
 // MN0236855, C major, 4/4, q=80), page-1 preview (12 bars,
 // lettered heads). The verse climbs C4-D-E-F in eighths and
-// the F and C are tied over the barlines into half notes,
-// merged here (F = 2.5, C = 2.5). Bar 8 starts on a dotted
-// B3 (folded up an octave on the gig board; pitch class
-// checked) and leaps to F5 for the high strain. Rests are
-// dropped.
+// the F and C are tied over the barlines into half notes
+// (0.5~ + 2 = 2.5 sounding). Bar 8 starts on a dotted B3
+// (folded up an octave on the gig board; pitch class checked)
+// and leaps to F5 for the high strain. Rests in bars 1, 8,
+// 10 and 12 are restored, and bar 11 opens with G4:2 (not 2.5).
+assert.ok(!api.RHYTHM_CHECK_PENDING.has("leanonme"), "leanonme must be removed from RHYTHM_CHECK_PENDING");
 const leanonmeN = gigTokens("leanonme");
-assert.deepEqual(leanonmeN.slice(0, 5).map(n => n.pitch.replace(/[+-]/g, "")), ["C", "C", "D", "E", "F"]);
-assert.deepEqual(leanonmeN.slice(0, 5).map(n => n.beats), [1, 0.5, 0.5, 0.5, 2.5]);
-assert.deepEqual(leanonmeN.slice(26, 31).map(n => n.beats), [1.5, 0.5, 0.5, 0.5, 0.5]);
+assert.deepEqual(leanonmeN.slice(0, 6).map(n => n.pitch.replace(/[+-]/g, "")), ["C", "C", "D", "E", "F", "F"]);
+assert.deepEqual(leanonmeN.slice(0, 6).map(n => n.beats), [1, 0.5, 0.5, 0.5, 0.5, 2]);
+assert.equal(leanonmeN[4].tied, true);
+const leanonmeTune = api.TUNES.find(t => t.id === "leanonme");
+const leanonmeSeq = api.buildSequence(leanonmeTune.casio, "casio");
+assert.equal(leanonmeSeq[5].totalBeats, 2.5);
+assert.equal(leanonmeSeq[6].tiedContinuation, true);
+assert.deepEqual(leanonmeN.slice(30, 35).map(n => n.beats), [1.5, 0.5, 0.5, 0.5, 0.5]);
+assert.equal(leanonmeTune.casio.lines[10][0], "G4:2 C4:0.5 D4:0.5 E4:1");
+assert.equal(leanonmeTune.casio.lines[11][0], "E4:1 F4:0.5 D4:0.5 R:0.5 C4:0.5 D4:0.5 E4:0.5");
+const leanonmeLineSums = leanonmeTune.casio.lines.map(l => l[0].split(/\s+/).filter(Boolean).reduce((s, x) => s + api.tokenBeats(x), 0));
+assert.deepEqual(leanonmeLineSums, [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]);
+assert.equal(leanonmeLineSums.reduce((a, b) => a + b, 0), 48);
 
 
 // Amazing Grace (Betacustic beginner sheet MN0216748, F major,
@@ -1119,9 +1130,9 @@ assert.equal(api.tokenBeats("R"), 1);
   assert.ok(restFirstLabel === "Starts on C4" || restFirstLabel === "Starts on C");
 }
 
-// Bar-sum validation across TUNES (63 complete tunes pass strict bar-sum checks)
+// Bar-sum validation across TUNES (64 complete tunes pass strict bar-sum checks)
 const NEEDS_SOURCE_CHECK = new Set([
-  "leanonme","showyourself","someonelikeyou","whatawonderfulworld"
+  "showyourself","someonelikeyou","whatawonderfulworld"
 ]);
 const LEGACY_UNMETERED = new Set([
   "interstellar","mary","oldmac","londonbridge","rowboat","wheels",
@@ -1173,15 +1184,15 @@ for (const t of api.TUNES) {
       `${t.id} total ${total} (pickup ${pickup}, compEnd=${hasComplementaryEnd}) not multiple of ${barBeats}`);
   }
 }
-assert.equal(barValidatedCount, 63, "expected 63 bar-sum validated tunes");
+assert.equal(barValidatedCount, 64, "expected 64 bar-sum validated tunes");
 
 // Verify restored rests & ties on key tunes
-for (const tid of ["pinkpanther","bloodymary","allofme","miraculous","oceans","faded","beautifulinwhite","rewritethestars","bohemianrhapsody","hereiamtoworship","toxic","tryeverything","gravityfalls","fnaf","amongusdrip","amilliondreams","athousandyears","hallelujah","allisfound","overtherainbow","shallow","perfect","howfarillgo","hesapirate","awholenewworld","canthelpfalling","diewithasmile","flymetothemoon","letitgo","megalovania","dancemonkey","godzilla","marriedlife","myheartwillgoon","wedonttalkaboutbruno","countonme","flowers","peaches","riverflowsinyou","wearethechampions","someonelikeyou","whatawonderfulworld"]) {
+for (const tid of ["pinkpanther","bloodymary","allofme","miraculous","oceans","faded","beautifulinwhite","rewritethestars","bohemianrhapsody","hereiamtoworship","toxic","tryeverything","gravityfalls","fnaf","amongusdrip","amilliondreams","athousandyears","hallelujah","allisfound","overtherainbow","shallow","perfect","howfarillgo","hesapirate","awholenewworld","canthelpfalling","diewithasmile","flymetothemoon","letitgo","megalovania","dancemonkey","godzilla","marriedlife","myheartwillgoon","wedonttalkaboutbruno","countonme","flowers","leanonme","peaches","riverflowsinyou","wearethechampions","someonelikeyou","whatawonderfulworld"]) {
   const t = api.TUNES.find(x => x.id === tid);
   const seq = api.buildSequence(t.casio, "casio");
   assert.ok(seq.some(e => e.kind === "rest"), `${tid} must contain restored rest tokens`);
 }
-for (const tid of ["pinkpanther","oceans","rewritethestars","toxic","tryeverything","allisfound","shallow","godzilla"]) {
+for (const tid of ["pinkpanther","oceans","rewritethestars","toxic","tryeverything","allisfound","shallow","godzilla","leanonme"]) {
   const t = api.TUNES.find(x => x.id === tid);
   const seq = api.buildSequence(t.casio, "casio");
   assert.ok(seq.some(e => e.tiedContinuation), `${tid} must contain merged cross-bar ties`);
@@ -1544,7 +1555,7 @@ assert.ok(!/gig:\{/.test(html), "hand-authored gig variants must be removed");
   assert.deepEqual(pilotTunes.map(t => t.id).sort(), EXPECTED_PILOT, "only the 8 Phase 1 pilot tunes may have twoHands data");
   assert.deepEqual(
     Array.from(api.RHYTHM_CHECK_PENDING).sort(),
-    ["leanonme","pinkpanther","rememberme","showyourself","someonelikeyou","whatawonderfulworld"],
+    ["pinkpanther","rememberme","showyourself","someonelikeyou","whatawonderfulworld"],
     "RHYTHM_CHECK_PENDING set must stay unchanged"
   );
 
