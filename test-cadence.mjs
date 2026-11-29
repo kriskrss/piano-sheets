@@ -618,15 +618,37 @@ const isl = gigTokens("iseethelight");
 assert.deepEqual(isl.slice(0, 3).map(n => n.pitch.replace(/[+-]/g, "")), ["G","F","E"]);
 assert.deepEqual(isl.slice(0, 3).map(n => n.beats), [1,1,2]);
 
-// Hallelujah: Betacustic beginner sheet (Musicnotes MN0222670,
-// C major, 6/8, dotted-quarter = 60, so bpm 90 in quarter beats),
-// page-1 preview (pickup + 14 bars): tied eighths merged into their
-// holds in bars 2-4; bar 8 is rests plus a pickup eighth, and its
-// rests (2.5 beats) are folded into bar 7's dotted D, which lands
-// exactly on the 4-beat cap.
+// Hallelujah: thedawn41182 / arr. AmberDawn (MuseScore scores/7426931,
+// F major -> G major at w32, 6/8 at 3 quarter-beats/bar, bpm 120, 97 played
+// bars expanding 1-28 repeat and skipping non-existent w33/w53/w61 = 290 beats).
+// Written bar 58 (idx 83) resolved via parallel figure D5:1.5 D5:1.5~ (D12);
+// written bar 66 (idx 90) kept as read at 2.0 beats via barMeters { 90: 2 }.
+const hjTune = api.TUNES.find(x => x.id === "hallelujah");
+assert.equal(hjTune.bpm, 120);
+assert.deepEqual(hjTune.meter, [6, 8]);
+assert.ok(!hjTune.pickup, "hallelujah must not have pickup");
+assert.deepEqual(hjTune.barMeters, { 90: 2 });
+assert.equal(hjTune.casio.startKey, 12);
+assert.equal(hjTune.casio.lines.length, 97);
+assert.ok(hjTune.source && hjTune.source.includes("thedawn41182") && hjTune.source.includes("7426931"),
+  "hallelujah source must attribute thedawn41182 MuseScore 7426931");
+assert.deepEqual(
+  hjTune.casio.lines.slice(0, 28).map(l => l[0]),
+  hjTune.casio.lines.slice(28, 56).map(l => l[0]),
+  "bars 1-28 repeat must expand identically in lines 0..27 and 28..55"
+);
+assert.equal(hjTune.casio.lines[79][0], "E5:1~ R:0.5 E5:1 C5:0.5");
+assert.equal(hjTune.casio.lines[83][0], "D5:1.5 D5:1.5~");
+assert.equal(hjTune.casio.lines[90][0], "D5:1 R:0.5 D5:0.5");
+assert.equal(hjTune.casio.lines[96][0], "R:3");
+const hjSeq = api.buildSequence(hjTune.casio, "casio");
+assert.equal(hjSeq.reduce((s, e) => s + e.beats, 0), 290);
 const hj = gigTokens("hallelujah");
-assert.deepEqual(hj.slice(0, 3).map(n => n.pitch.replace(/[+-]/g, "")), ["G","G","G"]);
-assert.deepEqual(hj.slice(0, 3).map(n => n.beats), [0.5,1,0.5]);
+assert.deepEqual(hj.slice(0, 3).map(n => n.pitch.replace(/[+-]/g, "")), ["G","E","G"]);
+assert.deepEqual(hj.slice(0, 3).map(n => n.beats), [3,3,3]);
+assert.equal(hj[0].key, 5, "Hallelujah Gigglescape must start on G4 (key 5)");
+assert.ok(!api.generateGigVariant(hjTune).start.includes("fold"),
+  "Hallelujah D4-E5 fits on Gigglescape without octave folding");
 
 // All Is Found: Betacustic beginner sheet (Musicnotes MN0231590,
 // A minor, 4/4, q = 70), page-1 preview (pickup + 7 bars). Head
