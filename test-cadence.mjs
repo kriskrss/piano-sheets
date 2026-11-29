@@ -446,14 +446,55 @@ const bs = gigTokens("babyshark");
 assert.deepEqual(bs.slice(0, 2).map(n => n.beats), [2,2]);
 assert.deepEqual(bs.slice(2, 9).map(n => n.beats), [0.5,0.5,0.5,0.25,0.5,0.25,0.5]);
 
-// Can't Help Falling In Love: Betacustic beginner sheet (Musicnotes
-// MN0233374, G major, 4/4, q=64): half-note pairs, a dotted-half D
-// with an eighth-note answer, and a quarter-note triplet climb
-// A B C encoded at 0.67 beats each.
+// Can't Help Falling In Love: Cosmata solo piano arrangement (MuseScore
+// scores/3579721, C major, 3/4, bpm 90, written bars 7-46 = 40 lines /
+// 120 beats; twoHands dropped until Cosmata LH is read).
+// Sounding range A3-C7: A3/B3 fold up +12 and D6/E6/C7 fold down -12 on Gigglescape.
+const chTune = api.TUNES.find(x => x.id === "canthelpfalling");
+assert.equal(chTune.bpm, 90);
+assert.deepEqual(chTune.meter, [3, 4]);
+assert.equal(chTune.casio.startKey, 17);
+assert.equal(chTune.casio.lines.length, 40);
+assert.ok(!chTune.casio.twoHands, "canthelpfalling twoHands must be removed");
+assert.ok(chTune.source && chTune.source.includes("Cosmata") && chTune.source.includes("3579721"),
+  "canthelpfalling source must attribute Cosmata MuseScore 3579721");
+assert.equal(chTune.yt, "https://www.youtube.com/watch?v=L5WmuUOQ3-8");
+assert.equal(chTune.casio.lines[0][0], "E5:3");
+assert.equal(chTune.casio.lines[0][1], "Wise men...");
+assert.equal(chTune.casio.lines[1][0], "D5:3");
+assert.equal(chTune.casio.lines[2][0], "R:1 R:1 B4:0.5 D5:0.5");
+assert.equal(chTune.casio.lines[2][1], "on-ly fools rush in");
+assert.equal(chTune.casio.lines[7][0], "R:1 R:1 R:0.5 C5:0.5");
+assert.equal(chTune.casio.lines[7][1], "But I can't help");
+assert.equal(chTune.casio.lines[11][0], "R:1 G4:0.5 B4:0.5 D5:1");
+assert.equal(chTune.casio.lines[11][1], "fall-ing in love with you");
+assert.equal(chTune.casio.lines[18][0], "G5:1.5 C5:1.5");
+assert.equal(chTune.casio.lines[19][0], "R:1 R:1 C5:0.5 D5:0.5");
+assert.equal(chTune.casio.lines[23][0], "R:1 R:1 R:0.5 A4:0.5");
+assert.equal(chTune.casio.lines[27][0], "G5:1 G5:1 G5:1");
+assert.equal(chTune.casio.lines[28][0], "E6:3");
+assert.equal(chTune.casio.lines[28][1], "fall-ing in love with you");
+assert.equal(chTune.casio.lines[32][0], "A5:0.5 A3:0.5 C4:0.5 F4:1.5");
+assert.equal(chTune.casio.lines[39][0], "C7:1 R:2");
+assert.ok(
+  chTune.casio.lines.every((l, i) => [0, 2, 7, 11, 28].includes(i) ? l[1] !== "" : l[1] === ""),
+  "canthelpfalling lyrics must only appear on bars 7, 9, 14, 18, 35 (indices 0, 2, 7, 11, 28)"
+);
+const chSeq = api.buildSequence(chTune.casio, "casio");
+assert.equal(chSeq.reduce((s, e) => s + e.beats, 0), 120);
 const ch = gigTokens("canthelpfalling");
-assert.deepEqual(ch.slice(0, 2).map(n => n.pitch.replace(/[+-]/g, "")), ["D","D"]);
-assert.deepEqual(ch.slice(0, 2).map(n => n.beats), [2,2]);
-assert.deepEqual(ch.slice(12, 15).map(n => n.beats), [0.67,0.67,0.67]);
+assert.deepEqual(ch.slice(0, 2).map(n => n.pitch.replace(/[+-]/g, "")), ["E", "D"]);
+assert.deepEqual(ch.slice(0, 2).map(n => n.beats), [3, 3]);
+assert.equal(ch[0].key, 10, "Can't Help Falling In Love Gigglescape must start on E5 (key 10)");
+const chGig = api.generateGigVariant(chTune);
+assert.ok(chGig.start.includes("outside the board's C4-C6 range"),
+  "Can't Help Gigglescape start must note octave folding");
+const chGigSeq = api.buildSequence(chGig, "gig");
+const chBar39Notes = chGigSeq.filter(e => e.lineIdx === 32 && e.kind === "note");
+assert.deepEqual(chBar39Notes.map(n => n.midi), [81, 69, 60, 65],
+  "bar 39 A3 must fold up to A4 (69) while A5/C4/F4 stay in C4-C6");
+const chFinalNote = chGigSeq.filter(e => e.kind === "note").slice(-1)[0];
+assert.equal(chFinalNote.midi, 84, "bar 46 C7 must fold down to C6 (84) on Gigglescape");
 
 // Remember Me: Betacustic beginner sheet (Musicnotes MN0231732,
 // C major, 4/4, q=60), page-1 preview (9 bars): bars 2 and 4
@@ -1610,7 +1651,7 @@ const makeMockCtx = (opts = {}) => {
 // ============ Gigglescape generation parity tests (Step 5) ============
 assert.ok(!/gig:\{/.test(html), "hand-authored gig variants must be removed");
 {
-  const WIDE_SPAN_TUNES = new Set(["interstellar","marriedlife","hesapirate","sweden","fnaf","leanonme","megalovania","oceans"]);
+  const WIDE_SPAN_TUNES = new Set(["interstellar","marriedlife","hesapirate","canthelpfalling","sweden","fnaf","leanonme","megalovania","oceans"]);
   const LETTERS = ["C","D","E","F","G","A","B"];
   for (const t of api.TUNES) {
     const gig = api.generateGigVariant(t);
@@ -1670,9 +1711,9 @@ assert.ok(!/gig:\{/.test(html), "hand-authored gig variants must be removed");
   assert.equal(mismatchTie[1].tiedContinuation, false, "mismatched chord pitch set must not tie");
 
   // 2. Pilot scope, RHYTHM_CHECK_PENDING, mode isolation, and Gigglescape invariance
-  const EXPECTED_PILOT = ["canthelpfalling","faded","hedwig","hotcross","letitgo","silentnight","twinkle"];
+  const EXPECTED_PILOT = ["faded","hedwig","hotcross","letitgo","silentnight","twinkle"];
   const pilotTunes = api.TUNES.filter(t => t.casio && t.casio.twoHands);
-  assert.deepEqual(pilotTunes.map(t => t.id).sort(), EXPECTED_PILOT, "only the 7 Phase 1 pilot tunes may have twoHands data");
+  assert.deepEqual(pilotTunes.map(t => t.id).sort(), EXPECTED_PILOT, "only the 6 Phase 1 pilot tunes may have twoHands data");
   assert.deepEqual(
     Array.from(api.RHYTHM_CHECK_PENDING).sort(),
     ["pinkpanther","rememberme","someonelikeyou","whatawonderfulworld"],
