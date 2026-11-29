@@ -1021,15 +1021,43 @@ assert.deepEqual(fureliseN.slice(0, 2).map(n => n.pitch.replace(/[+-]/g, "")), [
 assert.deepEqual(fureliseN.slice(0, 2).map(n => n.beats), [0.5, 0.5]);
 
 
-// Faded: Betacustic beginner sheet (Musicnotes MN0226206,
-// A minor, 4/4, q=74), page-1 preview (9 bars, lettered
-// heads). Bars 1-4 are plain quarters (the hollow-looking
-// heads cannot be halves - four halves would overflow the
-// bar). Bars 5 and 9 open with an eighth rest and bar 7 with
-// a half + eighth rest; the rests are dropped here.
+// Faded: Lisa Witt / Pianote free lead sheet (D minor / F major, 4/4
+// with printed 2/4 bars 21 and 58, q=90, 78 played bars = 287 beats).
+// 38 as-printed irregular bars carried in barMeters; marked
+// NEEDS_SOURCE_CHECK (+ RHYTHM_CHECK_PENDING chip) per awholenewworld D18
+// precedent after full reads falsified D13's single-irregular premise.
+// Legacy twoHands dropped per D15 (EXPECTED_PILOT -1).
+// Range A3-F5: WIDE_SPAN folds A3/Bb3 up +12 on Gigglescape.
+assert.ok(api.RHYTHM_CHECK_PENDING.has("faded"), "faded must carry RHYTHM_CHECK_PENDING chip");
+const fadedTune = api.TUNES.find(x => x.id === "faded");
+assert.equal(fadedTune.bpm, 90);
+assert.deepEqual(fadedTune.meter, [4, 4]);
+assert.ok(!fadedTune.casio.twoHands, "faded twoHands must be removed (D15)");
+assert.equal(fadedTune.casio.startKey, 13);
+assert.equal(fadedTune.casio.lines.length, 78);
+assert.ok(fadedTune.source && fadedTune.source.includes("Lisa Witt") && fadedTune.source.includes("pianote.com"),
+  "faded source must attribute Lisa Witt / Pianote");
+const expectedFadedBarMeters = { 4: 3, 5: 3.75, 6: 3.75, 11: 2.5, 17: 3.5, 18: 3.5, 20: 2.5, 22: 2.75, 24: 3.25, 25: 2, 27: 3.75, 28: 2.5, 29: 2, 30: 2.5, 32: 2.75, 33: 2, 34: 2, 35: 3, 36: 2.5, 38: 5.5, 43: 2.5, 44: 2, 46: 3, 49: 4.5, 54: 4.25, 55: 3.75, 57: 2, 60: 3.5, 61: 4.75, 64: 3.75, 65: 4.75, 66: 4.75, 67: 4.75, 68: 4.75, 69: 3.75, 70: 4.75, 72: 4.5, 77: 2 };
+assert.equal(Object.keys(fadedTune.barMeters).length, 38);
+assert.deepEqual(fadedTune.barMeters, expectedFadedBarMeters);
+assert.equal(fadedTune.casio.lines[0][0], "A4:1 F4:1 A4:1 F4:1");
+assert.equal(fadedTune.casio.lines[48][0], "R:2 R:0.5 F4:0.5 C5:0.5 C5:0.25 G4:0.25");
+assert.equal(fadedTune.casio.lines[49][0], "A4:2 F4:0.25 C5:0.25 C5:0.5 A4:0.25 A4:0.25 F4:0.25 C5:0.25 C5:0.25 A4:0.25");
+assert.equal(fadedTune.casio.lines[52][0], "A4:3 F4:1~");
+assert.equal(fadedTune.casio.lines[53][0], "F4:2~ F4:0.25 G4:0.25 F4:0.25 F4:0.25 C5:0.25 A4:0.25 G4:0.25 F4:0.25");
+assert.equal(fadedTune.casio.lines[73][0], "Bb4:3 R:0.5 E4:0.25 C4:0.25");
+assert.equal(fadedTune.casio.lines[77][0], "C4:2");
+const fadedSum = l => l[0].split(/\s+/).filter(Boolean).reduce((s, x) => s + api.tokenBeats(x), 0);
+for (const [idx, expected] of Object.entries(fadedTune.barMeters)) {
+  assert.equal(fadedSum(fadedTune.casio.lines[Number(idx)]), expected, `faded barMeters[${idx}] sum mismatch`);
+}
+const fadedSeq = api.buildSequence(fadedTune.casio, "casio");
+assert.equal(fadedSeq.reduce((s, e) => s + e.beats, 0), 287);
 const fadedN = gigTokens("faded");
-assert.deepEqual(fadedN.slice(0, 4).map(n => n.pitch.replace(/[+-]/g, "")), ["A", "A", "A", "C"]);
+assert.deepEqual(fadedN.slice(0, 4).map(n => n.pitch.replace(/[+-]/g, "")), ["A", "F", "A", "F"]);
 assert.deepEqual(fadedN.slice(0, 4).map(n => n.beats), [1, 1, 1, 1]);
+assert.ok(api.generateGigVariant(fadedTune).start.includes("below the board's lowest C"),
+  "Faded Gigglescape start must note low-register octave folding");
 
 
 // Beautiful In White: Andrew888 MuseScore arrangement (scores/833771,
@@ -1265,19 +1293,41 @@ assert.deepEqual(bohemianrhapsodyN.slice(0, 5).map(n => n.beats), [0.5, 0.5, 0.5
 assert.deepEqual(bohemianrhapsodyN.slice(24, 29).map(n => n.beats), [0.5, 0.5, 0.5, 2, 0.5]);
 
 
-// River Flows In You: Betacustic beginner sheet (Musicnotes
-// MN0232497, A minor, 4/4, q=100), page-1 preview (14 bars,
-// lettered heads). The opening motif rocks C5-B4 in
-// quarters - the C heads print hollow on the preview, but
-// four heads to a 4/4 bar makes them quarters by bar
-// arithmetic (the bar-3 F really is a half note, tied from
-// bar 2 and merged to a 3-beat hold). Bars 10-11 dip to
-// B3 and G3; the gig board folds those two up an octave
-// (pitch classes checked). Rests are dropped.
+// River Flows In You: Alexandra / Super Simple Piano Easy arrangement
+// (Verovio player, G major, 4/4, q=76 "Freely, flowing", 47 played
+// bars = 190 beats; fermata bars 2 and 4 sum to 5.0 via barMeters {1:5,3:5}).
+// Chords reduced to top RH voice; lyrics omitted per D23.
+// Range D4-D6: WIDE_SPAN folds D6 down -12 to D5 on Gigglescape.
+assert.ok(!api.RHYTHM_CHECK_PENDING.has("riverflowsinyou"), "riverflowsinyou must be strict-validated (no chip)");
+const rfyTune = api.TUNES.find(x => x.id === "riverflowsinyou");
+assert.equal(rfyTune.bpm, 76);
+assert.deepEqual(rfyTune.meter, [4, 4]);
+assert.ok(!rfyTune.pickup, "riverflowsinyou must not have pickup");
+assert.deepEqual(rfyTune.barMeters, { 1: 5, 3: 5 });
+assert.equal(rfyTune.casio.startKey, 19);
+assert.equal(rfyTune.casio.lines.length, 47);
+assert.ok(rfyTune.casio.lines.every(l => l[1] === ""), "riverflowsinyou must omit lyrics");
+assert.ok(rfyTune.source && rfyTune.source.includes("Super Simple Piano") && rfyTune.source.includes("river-flows-in-you-009364831696932886"),
+  "riverflowsinyou source must attribute Super Simple Piano");
+assert.equal(rfyTune.casio.lines[0][0], "G5:0.5 F#5:0.5 G5:0.5 F#5:0.5 G5:0.5 D5:0.5 G5:0.5 C5:0.5~");
+assert.equal(rfyTune.casio.lines[1][0], "C5:2~ C5:3");
+assert.equal(rfyTune.casio.lines[3][0], "C5:2~ C5:3");
+assert.equal(rfyTune.casio.lines[6][0], "G4:1~ G4:0.25 D4:0.25 G4:0.25 A4:0.25 B4:1.5 B4:0.25 C5:0.25");
+assert.equal(rfyTune.casio.lines[13][0], "G5:0.25 A5:0.25 B5:0.25 C6:0.25 D6:0.25 B5:0.25 A5:0.25 G5:0.25 F#5:0.5 A4:0.5 G5:0.25 A5:0.25 G5:0.25 F#5:0.25");
+assert.equal(rfyTune.casio.lines[40][0], "D5:0.5 D4:0.5 B4:0.25 C5:0.25 B4:0.5 A4:1 F#4:0.5 G4:0.25 B4:0.25");
+assert.equal(rfyTune.casio.lines[45][0], "G4:2 G5:2~");
+assert.equal(rfyTune.casio.lines[46][0], "G5:3 R:1");
+const rfySum = l => l[0].split(/\s+/).filter(Boolean).reduce((s, x) => s + api.tokenBeats(x), 0);
+for (const [idx, expected] of Object.entries(rfyTune.barMeters)) {
+  assert.equal(rfySum(rfyTune.casio.lines[Number(idx)]), expected, `riverflowsinyou barMeters[${idx}] sum mismatch`);
+}
+const rfySeq = api.buildSequence(rfyTune.casio, "casio");
+assert.equal(rfySeq.reduce((s, e) => s + e.beats, 0), 190);
 const riverflowsinyouN = gigTokens("riverflowsinyou");
-assert.deepEqual(riverflowsinyouN.slice(0, 4).map(n => n.pitch.replace(/[+-]/g, "")), ["C", "B", "C", "B"]);
-assert.deepEqual(riverflowsinyouN.slice(0, 4).map(n => n.beats), [1, 1, 1, 1]);
-assert.deepEqual(riverflowsinyouN.slice(4, 10).map(n => n.beats), [1, 1, 1, 3, 0.5, 0.5]);
+assert.deepEqual(riverflowsinyouN.slice(0, 4).map(n => n.pitch.replace(/[+-]/g, "")), ["G", "F#", "G", "F#"]);
+assert.deepEqual(riverflowsinyouN.slice(0, 4).map(n => n.beats), [0.5, 0.5, 0.5, 0.5]);
+assert.ok(api.generateGigVariant(rfyTune).start.includes("above the board's highest C"),
+  "River Flows In You Gigglescape start must note high-register octave folding");
 
 
 // Fly Me To The Moon: Betacustic beginner sheet (Musicnotes
@@ -1528,20 +1578,49 @@ assert.deepEqual(yousayN.slice(16, 24).map(n => n.pitch.replace(/[+-]/g, "")), [
 assert.deepEqual(yousayN.slice(16, 24).map(n => n.beats), [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]);
 assert.deepEqual(casioTokens("yousay").slice(0, 4).map(n => n.pitch), ["F4", "F4", "F4", "F4"]);
 
-// Here I Am To Worship (Betacustic beginner sheet MN0233844,
-// D major, quarter = 70), page-1 preview: verse and chorus
-// start, ten bars. The six-note figure (quarter, two beamed
-// eighths, quarter, two beamed eighths) opens bars 1, 3, 5
-// and 7; bars 4 and 8 are whole-note Ds; bar 6's dotted F#
-// is a dotted quarter - the flag, beam and final quarter
-// leave it no other value. Bar 9's half rest is not a token:
-// the line starts on the A, as in earlier tunes with rests.
+// Here I Am To Worship: rixwilliamtil1 MuseScore arrangement (scores/5562388,
+// F major, 4/4, single bpm 100 per D9, 63 played bars expanding w5-w22
+// 1st/2nd ending and w24-w27 bridge repeat = 223.5 beats). 23 as-read short
+// bars in barMeters; marked NEEDS_SOURCE_CHECK (+ RHYTHM_CHECK_PENDING chip).
+// Range F4-D5 fits natively on Gigglescape without folding.
+assert.ok(api.RHYTHM_CHECK_PENDING.has("hereiamtoworship"), "hereiamtoworship must carry RHYTHM_CHECK_PENDING chip");
+const hiwTune = api.TUNES.find(x => x.id === "hereiamtoworship");
+assert.equal(hiwTune.bpm, 100);
+assert.deepEqual(hiwTune.meter, [4, 4]);
+assert.equal(hiwTune.casio.startKey, 13);
+assert.equal(hiwTune.casio.lines.length, 63);
+assert.ok(hiwTune.source && hiwTune.source.includes("rixwilliamtil1") && hiwTune.source.includes("5562388"),
+  "hereiamtoworship source must attribute rixwilliamtil1 MuseScore 5562388");
+const expectedHiwBarMeters = { 0: 3.5, 5: 2, 20: 3, 23: 2, 38: 3, 40: 3, 41: 3, 42: 2, 43: 3, 44: 3, 45: 3, 46: 2, 47: 3, 48: 3, 49: 3, 50: 2, 51: 3, 55: 3, 56: 3, 58: 3.5, 59: 3, 60: 3, 61: 1.5 };
+assert.equal(Object.keys(hiwTune.barMeters).length, 23);
+assert.deepEqual(hiwTune.barMeters, expectedHiwBarMeters);
+assert.deepEqual(
+  hiwTune.casio.lines.slice(4, 21).map(l => l[0]),
+  hiwTune.casio.lines.slice(22, 39).map(l => l[0]),
+  "w5-w21 repeat must expand identically in lines 4..20 and 22..38"
+);
+assert.deepEqual(
+  hiwTune.casio.lines.slice(40, 44).map(l => l[0]),
+  hiwTune.casio.lines.slice(44, 48).map(l => l[0]),
+  "w24-w27 bridge repeat must expand identically in lines 40..43 and 44..47"
+);
+assert.equal(hiwTune.casio.lines[0][0], "A4:1 A4:0.5 C5:0.5 G4:1 A4:0.5");
+assert.equal(hiwTune.casio.lines[1][0], "C5:1 C5:0.5 A4:0.5 F4:0.5 F4:0.5 F4:1");
+assert.equal(hiwTune.casio.lines[21][0], "R:3 A4:0.5 C5:0.5");
+assert.equal(hiwTune.casio.lines[39][0], "C5:3 C5:0.5 A4:0.5");
+assert.equal(hiwTune.casio.lines[61][0], "A4:0.5 A4:0.5 A4:0.5");
+assert.equal(hiwTune.casio.lines[62][0], "C5:4");
+const hiwSum = l => l[0].split(/\s+/).filter(Boolean).reduce((s, x) => s + api.tokenBeats(x), 0);
+for (const [idx, expected] of Object.entries(hiwTune.barMeters)) {
+  assert.equal(hiwSum(hiwTune.casio.lines[Number(idx)]), expected, `hereiamtoworship barMeters[${idx}] sum mismatch`);
+}
+const hiwSeq = api.buildSequence(hiwTune.casio, "casio");
+assert.equal(hiwSeq.reduce((s, e) => s + e.beats, 0), 223.5);
 const worshipN = gigTokens("hereiamtoworship");
-assert.deepEqual(worshipN.slice(0, 6).map(n => n.pitch.replace(/[+-]/g, "")), ["F#", "F#", "A", "E", "E", "F#"]);
-assert.deepEqual(worshipN.slice(0, 6).map(n => n.beats), [1, 0.5, 0.5, 1, 0.5, 0.5]);
-assert.deepEqual(worshipN.slice(24, 29).map(n => n.pitch.replace(/[+-]/g, "")), ["F#", "F#", "D", "D", "D"]);
-assert.deepEqual(worshipN.slice(24, 29).map(n => n.beats), [1.5, 0.5, 0.5, 0.5, 1]);
-assert.deepEqual(casioTokens("hereiamtoworship").slice(0, 6).map(n => n.pitch), ["F#4", "F#4", "A4", "E4", "E4", "F#4"]);
+assert.deepEqual(worshipN.slice(0, 5).map(n => n.pitch.replace(/[+-]/g, "")), ["A", "A", "C", "G", "A"]);
+assert.deepEqual(worshipN.slice(0, 5).map(n => n.beats), [1, 0.5, 0.5, 1, 0.5]);
+assert.ok(!api.generateGigVariant(hiwTune).start.includes("fold"),
+  "Here I Am To Worship F4-D5 fits on Gigglescape without octave folding");
 
 // Oceans (Where Feet May Fail) (Betacustic Beginner Notes
 // sheet MN0228185, D major, quarter = 64), page-1 preview:
@@ -1674,9 +1753,9 @@ assert.equal(api.tokenBeats("R"), 1);
   assert.ok(restFirstLabel === "Starts on C4" || restFirstLabel === "Starts on C");
 }
 
-// Bar-sum validation across TUNES (63 complete tunes pass strict bar-sum checks)
+// Bar-sum validation across TUNES (61 complete tunes pass strict bar-sum checks)
 const NEEDS_SOURCE_CHECK = new Set([
-  "athousandyears","awholenewworld","rememberme","someonelikeyou","whatawonderfulworld"
+  "athousandyears","awholenewworld","faded","hereiamtoworship","rememberme","someonelikeyou","whatawonderfulworld"
 ]);
 const LEGACY_UNMETERED = new Set([
   "mary","oldmac","londonbridge","rowboat","wheels",
@@ -1728,7 +1807,7 @@ for (const t of api.TUNES) {
       `${t.id} total ${total} (pickup ${pickup}, compEnd=${hasComplementaryEnd}) not multiple of ${barBeats}`);
   }
 }
-assert.equal(barValidatedCount, 63, "expected 63 bar-sum validated tunes");
+assert.equal(barValidatedCount, 61, "expected 61 bar-sum validated tunes");
 
 // Verify restored rests & ties on key tunes
 for (const tid of ["interstellar","pinkpanther","bloodymary","allofme","miraculous","oceans","faded","beautifulinwhite","rewritethestars","bohemianrhapsody","hereiamtoworship","toxic","tryeverything","gravityfalls","fnaf","amongusdrip","amilliondreams","athousandyears","hallelujah","allisfound","overtherainbow","shallow","perfect","howfarillgo","hesapirate","awholenewworld","canthelpfalling","diewithasmile","flymetothemoon","letitgo","megalovania","dancemonkey","godzilla","marriedlife","myheartwillgoon","wedonttalkaboutbruno","countonme","flowers","leanonme","peaches","rememberme","riverflowsinyou","showyourself","wearethechampions","someonelikeyou","whatawonderfulworld"]) {
@@ -2034,7 +2113,7 @@ const makeMockCtx = (opts = {}) => {
 // ============ Gigglescape generation parity tests (Step 5) ============
 assert.ok(!/gig:\{/.test(html), "hand-authored gig variants must be removed");
 {
-  const WIDE_SPAN_TUNES = new Set(["interstellar","marriedlife","hesapirate","canthelpfalling","overtherainbow","pinkpanther","letitgo","allisfound","iseethelight","diewithasmile","sweden","fnaf","leanonme","megalovania","oceans"]);
+  const WIDE_SPAN_TUNES = new Set(["interstellar","marriedlife","hesapirate","canthelpfalling","overtherainbow","pinkpanther","letitgo","allisfound","iseethelight","diewithasmile","sweden","fnaf","faded","riverflowsinyou","leanonme","megalovania","oceans"]);
   const LETTERS = ["C","D","E","F","G","A","B"];
   for (const t of api.TUNES) {
     const gig = api.generateGigVariant(t);
@@ -2094,12 +2173,12 @@ assert.ok(!/gig:\{/.test(html), "hand-authored gig variants must be removed");
   assert.equal(mismatchTie[1].tiedContinuation, false, "mismatched chord pitch set must not tie");
 
   // 2. Pilot scope, RHYTHM_CHECK_PENDING, mode isolation, and Gigglescape invariance
-  const EXPECTED_PILOT = ["faded","hedwig","hotcross","silentnight","twinkle"];
+  const EXPECTED_PILOT = ["hedwig","hotcross","silentnight","twinkle"];
   const pilotTunes = api.TUNES.filter(t => t.casio && t.casio.twoHands);
-  assert.deepEqual(pilotTunes.map(t => t.id).sort(), EXPECTED_PILOT, "only the 5 Phase 1 pilot tunes may have twoHands data");
+  assert.deepEqual(pilotTunes.map(t => t.id).sort(), EXPECTED_PILOT, "only the 4 Phase 1 pilot tunes may have twoHands data");
   assert.deepEqual(
     Array.from(api.RHYTHM_CHECK_PENDING).sort(),
-    ["athousandyears","awholenewworld","rememberme","someonelikeyou","whatawonderfulworld"],
+    ["athousandyears","awholenewworld","faded","hereiamtoworship","rememberme","someonelikeyou","whatawonderfulworld"],
     "RHYTHM_CHECK_PENDING set must match unverified tunes"
   );
 
