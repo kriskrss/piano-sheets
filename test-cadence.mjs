@@ -1406,18 +1406,43 @@ assert.deepEqual(bloodyN.slice(0, 4).map(n => n.pitch.replace(/[+-]/g, "")), ["E
 assert.deepEqual(bloodyN.slice(0, 4).map(n => n.beats), [0.5, 0.5, 0.5, 0.5]);
 assert.deepEqual(bloodyN.slice(28, 35).map(n => n.beats), [0.5, 1, 0.5, 0.5, 0.5, 0.25, 0.25]);
 
-// Give Thanks (Betacustic beginner sheet MN0226175, F major,
-// quarter = 84), page-1 preview: eighth pickup + 11 bars,
-// lettered heads. Every bar settles by 4/4 arithmetic: dotted
-// halves take beamed eighth pairs, and ties merge in bars 2,
-// 4, 5 (half note into an eighth) and 10. Bar 4's A is A3,
-// below the gig board, and folds up an octave there.
+// Give Thanks: ron.porter.790 MuseScore lead sheet (scores/13187011,
+// F major, 4/4, q=80, 38 played bars played once per D8 = 152 beats).
+// Preserves internal ties (bars 3, 4, 14) and bar 23-24 cross-bar tie.
+// Range C4-F5 fits natively on Gigglescape without folding.
+const gtTune = api.TUNES.find(x => x.id === "givethanks");
+assert.equal(gtTune.bpm, 80);
+assert.deepEqual(gtTune.meter, [4, 4]);
+assert.ok(!gtTune.pickup, "givethanks must not have pickup");
+assert.ok(!gtTune.barMeters, "givethanks must not have barMeters");
+assert.equal(gtTune.casio.startKey, 13);
+assert.equal(gtTune.casio.lines.length, 38);
+assert.ok(gtTune.source && gtTune.source.includes("ron.porter.790") && gtTune.source.includes("13187011"),
+  "givethanks source must attribute ron.porter.790 MuseScore 13187011");
+assert.ok(gtTune.casio.lines.slice(0, 4).every(l => l[1] === ""), "givethanks intro bars 1-4 must be unlyriced");
+assert.ok(gtTune.casio.lines.slice(4).every(l => l[1] !== ""), "givethanks vocal bars 5-38 must have lyrics");
+assert.equal(gtTune.casio.lines[0][0], "R:2 R:1 A4:1");
+assert.equal(gtTune.casio.lines[2][0], "C5:1 A4:0.5 D4:0.5~ D4:1 A4:1");
+assert.equal(gtTune.casio.lines[3][0], "F4:1 C5:2~ C5:1");
+assert.equal(gtTune.casio.lines[13][0], "F4:1 A4:2~ A4:1");
+assert.equal(gtTune.casio.lines[19][0], "D4:1 D4:1 D4:1 D4:1");
+assert.equal(gtTune.casio.lines[20][0], "A4:2 R:0.5 A4:0.5 A4:0.5 A4:0.5");
+assert.equal(gtTune.casio.lines[22][0], "Bb4:3 F4:0.5 F4:0.5~");
+assert.equal(gtTune.casio.lines[23][0], "F4:3 A4:1");
+assert.equal(gtTune.casio.lines[35][0], "F5:3 R:0.5 A4:0.5");
+assert.equal(gtTune.casio.lines[37][0], "C5:4");
+const gtSeq = api.buildSequence(gtTune.casio, "casio");
+assert.equal(gtSeq.reduce((s, e) => s + e.beats, 0), 152);
+assert.ok(gtSeq.some(e => e.tiedContinuation), "givethanks must preserve tied continuations");
 const givethanksN = gigTokens("givethanks");
-assert.deepEqual(givethanksN.slice(0, 4).map(n => n.pitch.replace(/[+-]/g, "")), ["A", "A", "G", "F"]);
-assert.deepEqual(givethanksN.slice(0, 4).map(n => n.beats), [0.5, 3, 0.5, 0.5]);
+assert.deepEqual(givethanksN.slice(0, 4).map(n => n.pitch.replace(/[+-]/g, "")), ["A", "A", "G", "A"]);
+assert.deepEqual(givethanksN.slice(0, 4).map(n => n.beats), [1, 3, 0.5, 0.5]);
+assert.equal(givethanksN[0].key, 6, "Give Thanks Gigglescape must start on A4 (key 6)");
+assert.ok(!api.generateGigVariant(gtTune).start.includes("fold"),
+  "Give Thanks C4-F5 fits on Gigglescape without octave folding");
 const givethanksC = casioTokens("givethanks");
-assert.deepEqual(givethanksC.slice(0, 4).map(n => n.pitch), ["A4", "A4", "G4", "F4"]);
-assert.deepEqual(givethanksC.slice(0, 4).map(n => n.beats), [0.5, 3, 0.5, 0.5]);
+assert.deepEqual(givethanksC.slice(0, 4).map(n => n.pitch), ["A4", "A4", "G4", "A4"]);
+assert.deepEqual(givethanksC.slice(0, 4).map(n => n.beats), [1, 3, 0.5, 0.5]);
 
 // You Say (Betacustic beginner sheet MN0231469, F major,
 // quarter = 60), page-1 preview: ten bars. The filled heads
