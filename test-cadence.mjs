@@ -1245,19 +1245,41 @@ assert.deepEqual(bohemianrhapsodyN.slice(0, 5).map(n => n.beats), [0.5, 0.5, 0.5
 assert.deepEqual(bohemianrhapsodyN.slice(24, 29).map(n => n.beats), [0.5, 0.5, 0.5, 2, 0.5]);
 
 
-// River Flows In You: Betacustic beginner sheet (Musicnotes
-// MN0232497, A minor, 4/4, q=100), page-1 preview (14 bars,
-// lettered heads). The opening motif rocks C5-B4 in
-// quarters - the C heads print hollow on the preview, but
-// four heads to a 4/4 bar makes them quarters by bar
-// arithmetic (the bar-3 F really is a half note, tied from
-// bar 2 and merged to a 3-beat hold). Bars 10-11 dip to
-// B3 and G3; the gig board folds those two up an octave
-// (pitch classes checked). Rests are dropped.
+// River Flows In You: Alexandra / Super Simple Piano Easy arrangement
+// (Verovio player, G major, 4/4, q=76 "Freely, flowing", 47 played
+// bars = 190 beats; fermata bars 2 and 4 sum to 5.0 via barMeters {1:5,3:5}).
+// Chords reduced to top RH voice; lyrics omitted per D23.
+// Range D4-D6: WIDE_SPAN folds D6 down -12 to D5 on Gigglescape.
+assert.ok(!api.RHYTHM_CHECK_PENDING.has("riverflowsinyou"), "riverflowsinyou must be strict-validated (no chip)");
+const rfyTune = api.TUNES.find(x => x.id === "riverflowsinyou");
+assert.equal(rfyTune.bpm, 76);
+assert.deepEqual(rfyTune.meter, [4, 4]);
+assert.ok(!rfyTune.pickup, "riverflowsinyou must not have pickup");
+assert.deepEqual(rfyTune.barMeters, { 1: 5, 3: 5 });
+assert.equal(rfyTune.casio.startKey, 19);
+assert.equal(rfyTune.casio.lines.length, 47);
+assert.ok(rfyTune.casio.lines.every(l => l[1] === ""), "riverflowsinyou must omit lyrics");
+assert.ok(rfyTune.source && rfyTune.source.includes("Super Simple Piano") && rfyTune.source.includes("river-flows-in-you-009364831696932886"),
+  "riverflowsinyou source must attribute Super Simple Piano");
+assert.equal(rfyTune.casio.lines[0][0], "G5:0.5 F#5:0.5 G5:0.5 F#5:0.5 G5:0.5 D5:0.5 G5:0.5 C5:0.5~");
+assert.equal(rfyTune.casio.lines[1][0], "C5:2~ C5:3");
+assert.equal(rfyTune.casio.lines[3][0], "C5:2~ C5:3");
+assert.equal(rfyTune.casio.lines[6][0], "G4:1~ G4:0.25 D4:0.25 G4:0.25 A4:0.25 B4:1.5 B4:0.25 C5:0.25");
+assert.equal(rfyTune.casio.lines[13][0], "G5:0.25 A5:0.25 B5:0.25 C6:0.25 D6:0.25 B5:0.25 A5:0.25 G5:0.25 F#5:0.5 A4:0.5 G5:0.25 A5:0.25 G5:0.25 F#5:0.25");
+assert.equal(rfyTune.casio.lines[40][0], "D5:0.5 D4:0.5 B4:0.25 C5:0.25 B4:0.5 A4:1 F#4:0.5 G4:0.25 B4:0.25");
+assert.equal(rfyTune.casio.lines[45][0], "G4:2 G5:2~");
+assert.equal(rfyTune.casio.lines[46][0], "G5:3 R:1");
+const rfySum = l => l[0].split(/\s+/).filter(Boolean).reduce((s, x) => s + api.tokenBeats(x), 0);
+for (const [idx, expected] of Object.entries(rfyTune.barMeters)) {
+  assert.equal(rfySum(rfyTune.casio.lines[Number(idx)]), expected, `riverflowsinyou barMeters[${idx}] sum mismatch`);
+}
+const rfySeq = api.buildSequence(rfyTune.casio, "casio");
+assert.equal(rfySeq.reduce((s, e) => s + e.beats, 0), 190);
 const riverflowsinyouN = gigTokens("riverflowsinyou");
-assert.deepEqual(riverflowsinyouN.slice(0, 4).map(n => n.pitch.replace(/[+-]/g, "")), ["C", "B", "C", "B"]);
-assert.deepEqual(riverflowsinyouN.slice(0, 4).map(n => n.beats), [1, 1, 1, 1]);
-assert.deepEqual(riverflowsinyouN.slice(4, 10).map(n => n.beats), [1, 1, 1, 3, 0.5, 0.5]);
+assert.deepEqual(riverflowsinyouN.slice(0, 4).map(n => n.pitch.replace(/[+-]/g, "")), ["G", "F#", "G", "F#"]);
+assert.deepEqual(riverflowsinyouN.slice(0, 4).map(n => n.beats), [0.5, 0.5, 0.5, 0.5]);
+assert.ok(api.generateGigVariant(rfyTune).start.includes("above the board's highest C"),
+  "River Flows In You Gigglescape start must note high-register octave folding");
 
 
 // Fly Me To The Moon: Betacustic beginner sheet (Musicnotes
@@ -1968,7 +1990,7 @@ const makeMockCtx = (opts = {}) => {
 // ============ Gigglescape generation parity tests (Step 5) ============
 assert.ok(!/gig:\{/.test(html), "hand-authored gig variants must be removed");
 {
-  const WIDE_SPAN_TUNES = new Set(["interstellar","marriedlife","hesapirate","canthelpfalling","overtherainbow","pinkpanther","letitgo","allisfound","iseethelight","diewithasmile","sweden","fnaf","leanonme","megalovania","oceans"]);
+  const WIDE_SPAN_TUNES = new Set(["interstellar","marriedlife","hesapirate","canthelpfalling","overtherainbow","pinkpanther","letitgo","allisfound","iseethelight","diewithasmile","sweden","fnaf","riverflowsinyou","leanonme","megalovania","oceans"]);
   const LETTERS = ["C","D","E","F","G","A","B"];
   for (const t of api.TUNES) {
     const gig = api.generateGigVariant(t);
