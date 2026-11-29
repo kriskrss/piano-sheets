@@ -171,7 +171,7 @@ const hot = gigTokens("hotcross");
 assert.ok(hot.some(n => n.beats === 0.5), "Hot Cross Buns must contain 0.5-beat notes");
 
 // No tune is left with uniform 1-beat notes (the jumbled-playback bug)
-for (const id of ["interstellar","hedwig","twinkle","mary","hotcross","oldmac","londonbridge","rowboat","wheels","sleeping","lassie","itsy","threeblind","farmer","rainrain","hickory","starwars","jurassicpark","barenecessities","hakunamatata","letitgo","marriedlife","myheartwillgoon","pinkpanther","babyshark","canthelpfalling","rememberme","hesapirate","howfarillgo","wedonttalkaboutbruno","awholenewworld","athousandyears","perfect","amilliondreams","iseethelight","hallelujah","allisfound","overtherainbow","shallow","sweden","coffindance","gummybear","fnaf","gravityfalls","silentnight","miraculous","happybirthday","allofme","diewithasmile","furelise","faded","beautifulinwhite","someonelikeyou","wellerman","peppapig","tryeverything","countonme","dancemonkey","showyourself","rewritethestars","bohemianrhapsody","riverflowsinyou","flymetothemoon","leanonme","amazinggrace","goldenhour","whatawonderfulworld","flowers","peaches","wearethechampions","megalovania","godzilla","thepianoduet","bloodymary","givethanks","yousay","hereiamtoworship","oceans","amongusdrip","toxic","hasshass","banger"]) {
+for (const id of ["interstellar","hedwig","twinkle","mary","hotcross","oldmac","londonbridge","rowboat","wheels","sleeping","lassie","itsy","threeblind","farmer","rainrain","hickory","starwars","jurassicpark","barenecessities","hakunamatata","letitgo","marriedlife","myheartwillgoon","pinkpanther","babyshark","canthelpfalling","rememberme","hesapirate","howfarillgo","wedonttalkaboutbruno","awholenewworld","athousandyears","perfect","amilliondreams","iseethelight","hallelujah","allisfound","overtherainbow","shallow","sweden","coffindance","gummybear","fnaf","gravityfalls","silentnight","miraculous","happybirthday","allofme","diewithasmile","furelise","faded","beautifulinwhite","someonelikeyou","wellerman","peppapig","tryeverything","countonme","dancemonkey","showyourself","rewritethestars","bohemianrhapsody","riverflowsinyou","flymetothemoon","leanonme","amazinggrace","goldenhour","whatawonderfulworld","flowers","peaches","wearethechampions","megalovania","godzilla","thepianoduet","bloodymary","givethanks","yousay","hereiamtoworship","oceans","amongusdrip","toxic","hasshass","lover","banger"]) {
   const notes = gigTokens(id);
   assert.ok(notes.length > 0, `${id}: no notes parsed`);
   assert.ok(notes.some(n => n.beats !== 1), `${id}: still uniform 1-beat cadence`);
@@ -1719,6 +1719,51 @@ assert.equal(hhSeq.reduce((s, e) => s + e.beats, 0), 107.75);
 assert.ok(api.generateGigVariant(hhTune).start.includes("fold"),
   "Hass Hass F#3-C#5 must fold <C4 up an octave on Gigglescape");
 
+// Lover (Diljit Dosanjh): Demucs + pYIN ear transcription (D minor, 4/4,
+// q=120, 64 played bars = 159.25 beats, official MV yt placeholder). 58
+// irregular bars in barMeters; bars 10, 15, 18, 20, 46, 48 sum to 4.0
+// (including R:4 rests at idx 9, 17, 19, 45, 47). Keeps C#5:0.25 in bars
+// 25 & 51 and chorus repeat at bars 51-58. Range A3-C#5 (WIDE_SPAN).
+assert.ok(api.RHYTHM_CHECK_PENDING.has("lover"), "lover must carry RHYTHM_CHECK_PENDING chip");
+const loverTune = api.TUNES.find(x => x.id === "lover");
+assert.equal(loverTune.title, "Lover (Diljit Dosanjh)");
+assert.equal(loverTune.group, "Indian favorites");
+assert.equal(loverTune.bpm, 120);
+assert.deepEqual(loverTune.meter, [4, 4]);
+assert.equal(loverTune.casio.startKey, 9);
+assert.equal(loverTune.casio.lines.length, 64);
+assert.equal(loverTune.yt, "https://www.youtube.com/watch?v=mH_LFkWxpI0");
+assert.ok(loverTune.source && loverTune.source.includes("mH_LFkWxpI0"));
+const expectedLoverBarMeters = { 0:2,1:2,2:0.75,3:1,4:1.25,5:1.5,6:3.25,7:0.5,8:2.25,10:3.25,11:1.5,12:3,13:1.25,15:0.75,16:3,18:3,20:2.5,21:0.75,22:2.75,23:0.75,24:2.75,25:3.5,26:2.25,27:2,28:4.25,29:3.75,30:1.5,31:2.75,32:2.5,33:2.25,34:4.75,35:1.25,36:3.5,37:0.75,38:2.5,39:3.25,40:3.25,41:2,42:1.5,43:1.75,44:2.5,46:3,48:3,49:0.5,50:2.75,51:3.5,52:2.25,53:2,54:4.25,55:3.75,56:1.5,57:2.75,58:1.5,59:3.5,60:2,61:3.5,62:1.25,63:2.75 };
+assert.equal(Object.keys(loverTune.barMeters).length, 58);
+assert.deepEqual(loverTune.barMeters, expectedLoverBarMeters);
+const loverSum = l => l[0].split(/\s+/).filter(Boolean).reduce((s, x) => s + api.tokenBeats(x), 0);
+for (const [idx, expected] of Object.entries(loverTune.barMeters)) {
+  assert.equal(loverSum(loverTune.casio.lines[Number(idx)]), expected, `lover barMeters[${idx}] sum mismatch`);
+}
+for (const idx of [9, 14, 17, 19, 45, 47]) {
+  assert.equal(loverSum(loverTune.casio.lines[idx]), 4, `lover bar ${idx + 1} must sum to 4.0`);
+}
+for (const idx of [9, 17, 19, 45, 47]) {
+  assert.equal(loverTune.casio.lines[idx][0], "R:4", `lover bar ${idx + 1} must be R:4`);
+}
+assert.ok(loverTune.casio.lines[24][0].includes("C#5:0.25"), "lover bar 25 must keep C#5:0.25");
+assert.deepEqual(
+  loverTune.casio.lines.slice(24, 32).map(l => l[0]),
+  loverTune.casio.lines.slice(50, 58).map(l => l[0]),
+  "lover chorus must repeat identically in bars 25-32 and 51-58"
+);
+assert.equal(loverTune.casio.lines[0][1], "[Verse 1]");
+assert.equal(loverTune.casio.lines[16][1], "[Pre-chorus]");
+assert.equal(loverTune.casio.lines[24][1], "[Chorus]");
+assert.equal(loverTune.casio.lines[32][1], "[Verse 2]");
+assert.equal(loverTune.casio.lines[50][1], "[Chorus]");
+assert.equal(loverTune.casio.lines[58][1], "[Outro - Lover]");
+const loverSeq = api.buildSequence(loverTune.casio, "casio");
+assert.equal(loverSeq.reduce((s, e) => s + e.beats, 0), 159.25);
+assert.ok(api.generateGigVariant(loverTune).start.includes("fold"),
+  "Lover A3-C#5 must fold A3 up to A4 on Gigglescape");
+
 // Banger - Hook (Badshah, Sharvi): ear-transcribed 9-bar chanted hook
 // (G major, 4/4, q=127 locked from 127+/-2, 18.75 beats, official MV yt
 // placeholder). Range G3-D#4 shifts uniformly +12 on Gigglescape (no fold).
@@ -1818,14 +1863,14 @@ assert.equal(api.tokenBeats("R"), 1);
 
 // Bar-sum validation across TUNES (61 complete tunes pass strict bar-sum checks)
 const NEEDS_SOURCE_CHECK = new Set([
-  "athousandyears","awholenewworld","banger","faded","hasshass","hereiamtoworship","rememberme","someonelikeyou","whatawonderfulworld"
+  "athousandyears","awholenewworld","banger","faded","hasshass","hereiamtoworship","lover","rememberme","someonelikeyou","whatawonderfulworld"
 ]);
 const LEGACY_UNMETERED = new Set([
   "mary","oldmac","londonbridge","rowboat","wheels",
   "sleeping","lassie","threeblind","farmer","hickory","barenecessities","hakunamatata"
 ]);
 
-assert.equal(api.TUNES.length, 82, "must have all 82 tunes");
+assert.equal(api.TUNES.length, 83, "must have all 83 tunes");
 let barValidatedCount = 0;
 for (const t of api.TUNES) {
   assert.ok(Array.isArray(t.meter) && t.meter.length === 2, `${t.id}: missing meter`);
@@ -1873,7 +1918,7 @@ for (const t of api.TUNES) {
 assert.equal(barValidatedCount, 61, "expected 61 bar-sum validated tunes");
 
 // Verify restored rests & ties on key tunes
-for (const tid of ["interstellar","pinkpanther","bloodymary","allofme","miraculous","oceans","faded","beautifulinwhite","rewritethestars","bohemianrhapsody","hereiamtoworship","toxic","tryeverything","gravityfalls","fnaf","amongusdrip","amilliondreams","athousandyears","hallelujah","allisfound","overtherainbow","shallow","perfect","howfarillgo","hesapirate","awholenewworld","canthelpfalling","diewithasmile","flymetothemoon","letitgo","megalovania","dancemonkey","godzilla","marriedlife","myheartwillgoon","wedonttalkaboutbruno","countonme","flowers","leanonme","peaches","rememberme","riverflowsinyou","showyourself","wearethechampions","someonelikeyou","whatawonderfulworld"]) {
+for (const tid of ["interstellar","pinkpanther","bloodymary","allofme","miraculous","oceans","faded","beautifulinwhite","rewritethestars","bohemianrhapsody","hereiamtoworship","toxic","tryeverything","gravityfalls","fnaf","amongusdrip","amilliondreams","athousandyears","hallelujah","allisfound","overtherainbow","shallow","perfect","howfarillgo","hesapirate","awholenewworld","canthelpfalling","diewithasmile","flymetothemoon","letitgo","megalovania","dancemonkey","godzilla","marriedlife","myheartwillgoon","wedonttalkaboutbruno","countonme","flowers","leanonme","peaches","rememberme","riverflowsinyou","showyourself","wearethechampions","someonelikeyou","whatawonderfulworld","lover"]) {
   const t = api.TUNES.find(x => x.id === tid);
   const seq = api.buildSequence(t.casio, "casio");
   assert.ok(seq.some(e => e.kind === "rest"), `${tid} must contain restored rest tokens`);
@@ -2176,7 +2221,7 @@ const makeMockCtx = (opts = {}) => {
 // ============ Gigglescape generation parity tests (Step 5) ============
 assert.ok(!/gig:\{/.test(html), "hand-authored gig variants must be removed");
 {
-  const WIDE_SPAN_TUNES = new Set(["interstellar","marriedlife","hesapirate","canthelpfalling","overtherainbow","pinkpanther","letitgo","allisfound","iseethelight","diewithasmile","sweden","fnaf","faded","riverflowsinyou","leanonme","megalovania","oceans","hasshass"]);
+  const WIDE_SPAN_TUNES = new Set(["interstellar","marriedlife","hesapirate","canthelpfalling","overtherainbow","pinkpanther","letitgo","allisfound","iseethelight","diewithasmile","sweden","fnaf","faded","riverflowsinyou","leanonme","megalovania","oceans","hasshass","lover"]);
   const LETTERS = ["C","D","E","F","G","A","B"];
   for (const t of api.TUNES) {
     const gig = api.generateGigVariant(t);
@@ -2241,7 +2286,7 @@ assert.ok(!/gig:\{/.test(html), "hand-authored gig variants must be removed");
   assert.deepEqual(pilotTunes.map(t => t.id).sort(), EXPECTED_PILOT, "only the 4 Phase 1 pilot tunes may have twoHands data");
   assert.deepEqual(
     Array.from(api.RHYTHM_CHECK_PENDING).sort(),
-    ["athousandyears","awholenewworld","banger","faded","hasshass","hereiamtoworship","rememberme","someonelikeyou","whatawonderfulworld"],
+    ["athousandyears","awholenewworld","banger","faded","hasshass","hereiamtoworship","lover","rememberme","someonelikeyou","whatawonderfulworld"],
     "RHYTHM_CHECK_PENDING set must match unverified tunes"
   );
 
