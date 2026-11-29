@@ -296,14 +296,31 @@ const hk = gigTokens("hakunamatata");
 assert.deepEqual(hk.slice(0, 6).map(n => n.pitch.replace(/[+-]/g, "")), ["D","D#","D","D#","D","C"]);
 assert.deepEqual(hk.slice(0, 6).map(n => n.beats), [0.5,0.5,0.5,0.5,0.5,1.5]);
 
-// Let It Go: re-encoded Nov 2026 from the Betacustic beginner sheet
-// (Musicnotes MN0230940, E minor, 4/4, q=80), page-1 preview: the
-// VERSE strain (the chorus sits on the paywalled page 2). Eighth-note
-// groups into a dotted-quarter G; the final bar's rest is folded into
-// the C# and the low A3 pickup to page 2 is left off.
+// Let It Go: JoTitanic Advanced Solo Piano (MuseScore scores/2689871,
+// Ab major, 4/4, q = 137, 122 played bars trimming silent trailing bars
+// 123-124 = 488 beats). Lyrics dropped (D10) and twoHands removed (D11).
+// Range G3-Eb6: WIDE_SPAN folds <C4 up +12 and >C6 down -12 on Gigglescape.
+const ligTune = api.TUNES.find(x => x.id === "letitgo");
+assert.equal(ligTune.bpm, 137);
+assert.deepEqual(ligTune.meter, [4, 4]);
+assert.ok(!ligTune.casio.twoHands, "letitgo twoHands must be removed");
+assert.equal(ligTune.casio.startKey, 19);
+assert.equal(ligTune.casio.lines.length, 122);
+assert.ok(ligTune.casio.lines.every(l => l[1] === ""), "letitgo lyrics must be dropped");
+assert.ok(ligTune.source && ligTune.source.includes("JoTitanic") && ligTune.source.includes("2689871"),
+  "letitgo source must attribute JoTitanic MuseScore 2689871");
+assert.equal(ligTune.casio.lines[0][0], "G5:0.5 Ab5:0.5 C5:0.5 G5:0.5~ G5:0.5 Ab5:1.5");
+assert.equal(ligTune.casio.lines[39][0], "C6:0.5 F5:0.5 C6:0.5 F5:0.5 C6:0.5 F5:0.5 C6:0.5 F5:0.5");
+assert.equal(ligTune.casio.lines[58][0], "Ab5:1 Ab5:0.5 G5:0.5 G5:0.5 F5:1 F5:0.5");
+assert.equal(ligTune.casio.lines[61][0], "Ab4:1~ Ab4:0.5 Ab4:0.5 G4:0.5 Eb4:1 Eb4:0.5~");
+assert.equal(ligTune.casio.lines[121][0], "F4:0.5 F4:0.5 D4:1 R:2");
+const ligSeq = api.buildSequence(ligTune.casio, "casio");
+assert.equal(ligSeq.reduce((s, e) => s + e.beats, 0), 488);
 const lig = gigTokens("letitgo");
-assert.deepEqual(lig.slice(0, 3).map(n => n.pitch.replace(/[+-]/g, "")), ["F#","G","B"]);
+assert.deepEqual(lig.slice(0, 3).map(n => n.pitch.replace(/[+-]/g, "")), ["G","G#","C"]);
 assert.deepEqual(lig.slice(0, 3).map(n => n.beats), [0.5,0.5,0.5]);
+assert.ok(api.generateGigVariant(ligTune).start.includes("outside the board's C4-C6 range"),
+  "Let It Go Gigglescape start must note bidirectional octave folding");
 
 // Itsy Bitsy Spider: Singing Bell 6/8 F-major reading (pickup + 16 bars,
 // transposed down a perfect fourth to C major with G3 pickup; bar 13
@@ -1740,7 +1757,7 @@ const makeMockCtx = (opts = {}) => {
 // ============ Gigglescape generation parity tests (Step 5) ============
 assert.ok(!/gig:\{/.test(html), "hand-authored gig variants must be removed");
 {
-  const WIDE_SPAN_TUNES = new Set(["interstellar","marriedlife","hesapirate","canthelpfalling","overtherainbow","pinkpanther","sweden","fnaf","leanonme","megalovania","oceans"]);
+  const WIDE_SPAN_TUNES = new Set(["interstellar","marriedlife","hesapirate","canthelpfalling","overtherainbow","pinkpanther","letitgo","sweden","fnaf","leanonme","megalovania","oceans"]);
   const LETTERS = ["C","D","E","F","G","A","B"];
   for (const t of api.TUNES) {
     const gig = api.generateGigVariant(t);
@@ -1800,9 +1817,9 @@ assert.ok(!/gig:\{/.test(html), "hand-authored gig variants must be removed");
   assert.equal(mismatchTie[1].tiedContinuation, false, "mismatched chord pitch set must not tie");
 
   // 2. Pilot scope, RHYTHM_CHECK_PENDING, mode isolation, and Gigglescape invariance
-  const EXPECTED_PILOT = ["faded","hedwig","hotcross","letitgo","silentnight","twinkle"];
+  const EXPECTED_PILOT = ["faded","hedwig","hotcross","silentnight","twinkle"];
   const pilotTunes = api.TUNES.filter(t => t.casio && t.casio.twoHands);
-  assert.deepEqual(pilotTunes.map(t => t.id).sort(), EXPECTED_PILOT, "only the 6 Phase 1 pilot tunes may have twoHands data");
+  assert.deepEqual(pilotTunes.map(t => t.id).sort(), EXPECTED_PILOT, "only the 5 Phase 1 pilot tunes may have twoHands data");
   assert.deepEqual(
     Array.from(api.RHYTHM_CHECK_PENDING).sort(),
     ["athousandyears","awholenewworld","rememberme","someonelikeyou","whatawonderfulworld"],
