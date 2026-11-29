@@ -1529,20 +1529,49 @@ assert.deepEqual(yousayN.slice(16, 24).map(n => n.pitch.replace(/[+-]/g, "")), [
 assert.deepEqual(yousayN.slice(16, 24).map(n => n.beats), [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]);
 assert.deepEqual(casioTokens("yousay").slice(0, 4).map(n => n.pitch), ["F4", "F4", "F4", "F4"]);
 
-// Here I Am To Worship (Betacustic beginner sheet MN0233844,
-// D major, quarter = 70), page-1 preview: verse and chorus
-// start, ten bars. The six-note figure (quarter, two beamed
-// eighths, quarter, two beamed eighths) opens bars 1, 3, 5
-// and 7; bars 4 and 8 are whole-note Ds; bar 6's dotted F#
-// is a dotted quarter - the flag, beam and final quarter
-// leave it no other value. Bar 9's half rest is not a token:
-// the line starts on the A, as in earlier tunes with rests.
+// Here I Am To Worship: rixwilliamtil1 MuseScore arrangement (scores/5562388,
+// F major, 4/4, single bpm 100 per D9, 63 played bars expanding w5-w22
+// 1st/2nd ending and w24-w27 bridge repeat = 223.5 beats). 23 as-read short
+// bars in barMeters; marked NEEDS_SOURCE_CHECK (+ RHYTHM_CHECK_PENDING chip).
+// Range F4-D5 fits natively on Gigglescape without folding.
+assert.ok(api.RHYTHM_CHECK_PENDING.has("hereiamtoworship"), "hereiamtoworship must carry RHYTHM_CHECK_PENDING chip");
+const hiwTune = api.TUNES.find(x => x.id === "hereiamtoworship");
+assert.equal(hiwTune.bpm, 100);
+assert.deepEqual(hiwTune.meter, [4, 4]);
+assert.equal(hiwTune.casio.startKey, 13);
+assert.equal(hiwTune.casio.lines.length, 63);
+assert.ok(hiwTune.source && hiwTune.source.includes("rixwilliamtil1") && hiwTune.source.includes("5562388"),
+  "hereiamtoworship source must attribute rixwilliamtil1 MuseScore 5562388");
+const expectedHiwBarMeters = { 0: 3.5, 5: 2, 20: 3, 23: 2, 38: 3, 40: 3, 41: 3, 42: 2, 43: 3, 44: 3, 45: 3, 46: 2, 47: 3, 48: 3, 49: 3, 50: 2, 51: 3, 55: 3, 56: 3, 58: 3.5, 59: 3, 60: 3, 61: 1.5 };
+assert.equal(Object.keys(hiwTune.barMeters).length, 23);
+assert.deepEqual(hiwTune.barMeters, expectedHiwBarMeters);
+assert.deepEqual(
+  hiwTune.casio.lines.slice(4, 21).map(l => l[0]),
+  hiwTune.casio.lines.slice(22, 39).map(l => l[0]),
+  "w5-w21 repeat must expand identically in lines 4..20 and 22..38"
+);
+assert.deepEqual(
+  hiwTune.casio.lines.slice(40, 44).map(l => l[0]),
+  hiwTune.casio.lines.slice(44, 48).map(l => l[0]),
+  "w24-w27 bridge repeat must expand identically in lines 40..43 and 44..47"
+);
+assert.equal(hiwTune.casio.lines[0][0], "A4:1 A4:0.5 C5:0.5 G4:1 A4:0.5");
+assert.equal(hiwTune.casio.lines[1][0], "C5:1 C5:0.5 A4:0.5 F4:0.5 F4:0.5 F4:1");
+assert.equal(hiwTune.casio.lines[21][0], "R:3 A4:0.5 C5:0.5");
+assert.equal(hiwTune.casio.lines[39][0], "C5:3 C5:0.5 A4:0.5");
+assert.equal(hiwTune.casio.lines[61][0], "A4:0.5 A4:0.5 A4:0.5");
+assert.equal(hiwTune.casio.lines[62][0], "C5:4");
+const hiwSum = l => l[0].split(/\s+/).filter(Boolean).reduce((s, x) => s + api.tokenBeats(x), 0);
+for (const [idx, expected] of Object.entries(hiwTune.barMeters)) {
+  assert.equal(hiwSum(hiwTune.casio.lines[Number(idx)]), expected, `hereiamtoworship barMeters[${idx}] sum mismatch`);
+}
+const hiwSeq = api.buildSequence(hiwTune.casio, "casio");
+assert.equal(hiwSeq.reduce((s, e) => s + e.beats, 0), 223.5);
 const worshipN = gigTokens("hereiamtoworship");
-assert.deepEqual(worshipN.slice(0, 6).map(n => n.pitch.replace(/[+-]/g, "")), ["F#", "F#", "A", "E", "E", "F#"]);
-assert.deepEqual(worshipN.slice(0, 6).map(n => n.beats), [1, 0.5, 0.5, 1, 0.5, 0.5]);
-assert.deepEqual(worshipN.slice(24, 29).map(n => n.pitch.replace(/[+-]/g, "")), ["F#", "F#", "D", "D", "D"]);
-assert.deepEqual(worshipN.slice(24, 29).map(n => n.beats), [1.5, 0.5, 0.5, 0.5, 1]);
-assert.deepEqual(casioTokens("hereiamtoworship").slice(0, 6).map(n => n.pitch), ["F#4", "F#4", "A4", "E4", "E4", "F#4"]);
+assert.deepEqual(worshipN.slice(0, 5).map(n => n.pitch.replace(/[+-]/g, "")), ["A", "A", "C", "G", "A"]);
+assert.deepEqual(worshipN.slice(0, 5).map(n => n.beats), [1, 0.5, 0.5, 1, 0.5]);
+assert.ok(!api.generateGigVariant(hiwTune).start.includes("fold"),
+  "Here I Am To Worship F4-D5 fits on Gigglescape without octave folding");
 
 // Oceans (Where Feet May Fail) (Betacustic Beginner Notes
 // sheet MN0228185, D major, quarter = 64), page-1 preview:
@@ -1658,9 +1687,9 @@ assert.equal(api.tokenBeats("R"), 1);
   assert.ok(restFirstLabel === "Starts on C4" || restFirstLabel === "Starts on C");
 }
 
-// Bar-sum validation across TUNES (62 complete tunes pass strict bar-sum checks)
+// Bar-sum validation across TUNES (61 complete tunes pass strict bar-sum checks)
 const NEEDS_SOURCE_CHECK = new Set([
-  "athousandyears","awholenewworld","faded","rememberme","someonelikeyou","whatawonderfulworld"
+  "athousandyears","awholenewworld","faded","hereiamtoworship","rememberme","someonelikeyou","whatawonderfulworld"
 ]);
 const LEGACY_UNMETERED = new Set([
   "mary","oldmac","londonbridge","rowboat","wheels",
@@ -1712,7 +1741,7 @@ for (const t of api.TUNES) {
       `${t.id} total ${total} (pickup ${pickup}, compEnd=${hasComplementaryEnd}) not multiple of ${barBeats}`);
   }
 }
-assert.equal(barValidatedCount, 62, "expected 62 bar-sum validated tunes");
+assert.equal(barValidatedCount, 61, "expected 61 bar-sum validated tunes");
 
 // Verify restored rests & ties on key tunes
 for (const tid of ["interstellar","pinkpanther","bloodymary","allofme","miraculous","oceans","faded","beautifulinwhite","rewritethestars","bohemianrhapsody","hereiamtoworship","toxic","tryeverything","gravityfalls","fnaf","amongusdrip","amilliondreams","athousandyears","hallelujah","allisfound","overtherainbow","shallow","perfect","howfarillgo","hesapirate","awholenewworld","canthelpfalling","diewithasmile","flymetothemoon","letitgo","megalovania","dancemonkey","godzilla","marriedlife","myheartwillgoon","wedonttalkaboutbruno","countonme","flowers","leanonme","peaches","rememberme","riverflowsinyou","showyourself","wearethechampions","someonelikeyou","whatawonderfulworld"]) {
@@ -2083,7 +2112,7 @@ assert.ok(!/gig:\{/.test(html), "hand-authored gig variants must be removed");
   assert.deepEqual(pilotTunes.map(t => t.id).sort(), EXPECTED_PILOT, "only the 4 Phase 1 pilot tunes may have twoHands data");
   assert.deepEqual(
     Array.from(api.RHYTHM_CHECK_PENDING).sort(),
-    ["athousandyears","awholenewworld","faded","rememberme","someonelikeyou","whatawonderfulworld"],
+    ["athousandyears","awholenewworld","faded","hereiamtoworship","rememberme","someonelikeyou","whatawonderfulworld"],
     "RHYTHM_CHECK_PENDING set must match unverified tunes"
   );
 
