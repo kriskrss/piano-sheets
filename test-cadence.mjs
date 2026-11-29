@@ -1052,16 +1052,31 @@ assert.deepEqual(wellermanN.slice(0, 3).map(n => n.pitch.replace(/[+-]/g, "")), 
 assert.deepEqual(wellermanN.slice(0, 3).map(n => n.beats), [0.5, 0.5, 0.25]);
 
 
-// Peppa Pig Theme: Betacustic beginner sheet (Musicnotes
-// MN0260123, C major, 4/4, q=80), page-1 preview (lettered
-// heads). The page is one two-bar phrase printed three
-// times: bar 1 is quarters with an eighth pair in the
-// middle (G5, E5-C5, D5, G4 - the hollow-looking heads
-// cannot be halves, the bar arithmetic gives quarters),
-// bar 2 runs up four eighths and lands E5-C5 in quarters.
+// Peppa Pig Theme: mianan MuseScore arrangement (scores/5400627,
+// C major, 4/4, q=160, 13 played bars = written bars 3-15 with the 2
+// silent intro bars trimmed = 52 beats). Bar 12 (written 14) takes the
+// top voice G5 of the G5+D5 dyad; range G4-G5 sits natively on Gigglescape.
+const ppgTune = api.TUNES.find(x => x.id === "peppapig");
+assert.equal(ppgTune.bpm, 160);
+assert.deepEqual(ppgTune.meter, [4, 4]);
+assert.ok(!ppgTune.pickup, "peppapig must not have pickup");
+assert.ok(!ppgTune.barMeters, "peppapig must not have barMeters");
+assert.equal(ppgTune.casio.startKey, 19);
+assert.equal(ppgTune.casio.lines.length, 13);
+assert.ok(ppgTune.casio.lines.every(l => l[1] === ""), "peppapig must be instrumental");
+assert.ok(ppgTune.source && ppgTune.source.includes("mianan") && ppgTune.source.includes("5400627"),
+  "peppapig source must attribute mianan MuseScore 5400627");
+assert.equal(ppgTune.casio.lines[0][0], "G5:1 E5:0.5 C5:0.5 G4:1 G4:1");
+assert.equal(ppgTune.casio.lines[11][0], "G5:1 E5:0.5 C5:0.5 B4:1 G4:1");
+assert.equal(ppgTune.casio.lines[12][0], "G4:0.5 B4:0.5 D5:0.5 G5:0.5 B4:2");
+const ppgSeq = api.buildSequence(ppgTune.casio, "casio");
+assert.equal(ppgSeq.reduce((s, e) => s + e.beats, 0), 52);
 const peppapigN = gigTokens("peppapig");
-assert.deepEqual(peppapigN.slice(0, 4).map(n => n.pitch.replace(/[+-]/g, "")), ["G", "E", "C", "D"]);
-assert.deepEqual(peppapigN.slice(0, 4).map(n => n.beats), [1, 0.5, 0.5, 1]);
+assert.deepEqual(peppapigN.slice(0, 5).map(n => n.pitch.replace(/[+-]/g, "")), ["G", "E", "C", "G", "G"]);
+assert.deepEqual(peppapigN.slice(0, 5).map(n => n.beats), [1, 0.5, 0.5, 1, 1]);
+assert.equal(peppapigN[0].key, 12, "Peppa Pig Gigglescape must start on G5 (key 12)");
+assert.ok(!api.generateGigVariant(ppgTune).start.includes("fold"),
+  "Peppa Pig G4-G5 fits on Gigglescape without octave folding");
 
 
 // Try Everything: Betacustic beginner sheet (Musicnotes
