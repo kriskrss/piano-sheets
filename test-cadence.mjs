@@ -171,7 +171,7 @@ const hot = gigTokens("hotcross");
 assert.ok(hot.some(n => n.beats === 0.5), "Hot Cross Buns must contain 0.5-beat notes");
 
 // No tune is left with uniform 1-beat notes (the jumbled-playback bug)
-for (const id of ["interstellar","hedwig","twinkle","mary","hotcross","oldmac","londonbridge","rowboat","wheels","sleeping","lassie","itsy","threeblind","farmer","rainrain","hickory","starwars","jurassicpark","barenecessities","hakunamatata","letitgo","marriedlife","myheartwillgoon","pinkpanther","babyshark","canthelpfalling","rememberme","hesapirate","howfarillgo","wedonttalkaboutbruno","awholenewworld","athousandyears","perfect","amilliondreams","iseethelight","hallelujah","allisfound","overtherainbow","shallow","sweden","coffindance","gummybear","fnaf","gravityfalls","silentnight","miraculous","happybirthday","allofme","diewithasmile","furelise","faded","beautifulinwhite","someonelikeyou","wellerman","peppapig","tryeverything","countonme","dancemonkey","showyourself","rewritethestars","bohemianrhapsody","riverflowsinyou","flymetothemoon","leanonme","amazinggrace","goldenhour","whatawonderfulworld","flowers","peaches","wearethechampions","megalovania","godzilla","thepianoduet","bloodymary","givethanks","yousay","hereiamtoworship","oceans","amongusdrip","toxic","hasshass","lover","banger"]) {
+for (const id of ["interstellar","hedwig","twinkle","mary","hotcross","oldmac","londonbridge","rowboat","wheels","sleeping","lassie","itsy","threeblind","farmer","rainrain","hickory","starwars","jurassicpark","barenecessities","hakunamatata","letitgo","marriedlife","myheartwillgoon","pinkpanther","babyshark","canthelpfalling","rememberme","hesapirate","howfarillgo","wedonttalkaboutbruno","awholenewworld","athousandyears","perfect","amilliondreams","iseethelight","hallelujah","allisfound","overtherainbow","shallow","sweden","coffindance","gummybear","fnaf","gravityfalls","silentnight","miraculous","happybirthday","allofme","diewithasmile","furelise","faded","beautifulinwhite","someonelikeyou","wellerman","peppapig","tryeverything","countonme","dancemonkey","showyourself","rewritethestars","bohemianrhapsody","riverflowsinyou","flymetothemoon","leanonme","amazinggrace","goldenhour","whatawonderfulworld","flowers","peaches","wearethechampions","megalovania","godzilla","thepianoduet","bloodymary","givethanks","yousay","hereiamtoworship","oceans","amongusdrip","toxic","jugnu","hasshass","lover","banger"]) {
   const notes = gigTokens(id);
   assert.ok(notes.length > 0, `${id}: no notes parsed`);
   assert.ok(notes.some(n => n.beats !== 1), `${id}: still uniform 1-beat cadence`);
@@ -1684,6 +1684,42 @@ assert.deepEqual(toxicN.slice(37, 42).map(n => n.pitch.replace(/[+-]/g, "")), ["
 assert.deepEqual(toxicN.slice(37, 42).map(n => n.beats), [1, 0.5, 0.5, 0.5, 1]);
 assert.deepEqual(casioTokens("toxic").slice(0, 4).map(n => n.pitch), ["C5", "C5", "C5", "C5"]);
 
+// Jugnu (Badshah, Nikhita Gandhi): PIX Series letter notes + vocal-stem
+// pYIN alignment (A# minor, 4/4, q=125, 40 played bars; 129 fitted tokens
+// = 82.5 beats + 91 UNFITTED tokens resolved via D3: 21 Tier-1 exemplar
+// slots = +13.25 beats, 70 Tier-2 * 0.5 = +35.0 beats, total = 130.75 beats).
+// 37 barMeters entries (bars 10, 11, 33 / idx 9, 10, 32 equal 4.0).
+// Range C#3-A#4 shifts uniformly +12 on Gigglescape without folding.
+assert.ok(api.RHYTHM_CHECK_PENDING.has("jugnu"), "jugnu must carry RHYTHM_CHECK_PENDING chip");
+const jugnuTune = api.TUNES.find(x => x.id === "jugnu");
+assert.equal(jugnuTune.title, "Jugnu (Badshah, Nikhita Gandhi)");
+assert.equal(jugnuTune.group, "Indian favorites");
+assert.equal(jugnuTune.bpm, 125);
+assert.deepEqual(jugnuTune.meter, [4, 4]);
+assert.equal(jugnuTune.casio.startKey, 4);
+assert.equal(jugnuTune.casio.lines.length, 40);
+assert.equal(jugnuTune.yt, "https://www.youtube.com/watch?v=EpX-tF7qN58");
+assert.ok(jugnuTune.source && jugnuTune.source.includes("PIX Series"));
+const expectedJugnuBarMeters = { 0:3.5,1:1.75,2:3.5,3:5.25,4:3.5,5:2.5,6:3.25,7:3.75,8:2,11:1.5,12:5.25,13:1.25,14:3.75,15:2.25,16:3.75,17:2.75,18:4.25,19:0.75,20:4.5,21:2,22:4.25,23:4.5,24:3.5,25:3.75,26:4.25,27:0.75,28:4.25,29:0.75,30:3.5,31:3.5,33:3.5,34:3,35:3.75,36:4.25,37:0.75,38:5,39:4.5 };
+assert.equal(Object.keys(jugnuTune.barMeters).length, 37);
+assert.deepEqual(jugnuTune.barMeters, expectedJugnuBarMeters);
+const jugnuSum = l => l[0].split(/\s+/).filter(Boolean).reduce((s, x) => s + api.tokenBeats(x), 0);
+for (const [idx, expected] of Object.entries(jugnuTune.barMeters)) {
+  assert.equal(jugnuSum(jugnuTune.casio.lines[Number(idx)]), expected, `jugnu barMeters[${idx}] sum mismatch`);
+}
+for (const idx of [9, 10, 32]) {
+  assert.equal(jugnuSum(jugnuTune.casio.lines[idx]), 4, `jugnu bar ${idx + 1} must sum to 4.0`);
+}
+assert.equal(jugnuSum(jugnuTune.casio.lines[3]), 5.25, "jugnu bar 4 Tier-1 copy from bars 1-2");
+assert.equal(jugnuSum(jugnuTune.casio.lines[4]), 3.5, "jugnu bar 5 Tier-1 copy from bar 3");
+assert.equal(jugnuSum(jugnuTune.casio.lines[38]), 5, "jugnu bar 39 Tier-1+Tier-2");
+assert.equal(jugnuTune.casio.lines[33][1], "[Music]");
+const jugnuSeq = api.buildSequence(jugnuTune.casio, "casio");
+assert.equal(jugnuSeq.reduce((s, e) => s + e.beats, 0), 130.75);
+const jugnuGig = api.generateGigVariant(jugnuTune);
+assert.ok(jugnuGig.start.includes("one octave up") && !jugnuGig.start.includes("fold"),
+  "Jugnu C#3-A#4 must shift +12 on Gigglescape without folding");
+
 // Hass Hass (Diljit Dosanjh, Sia): Piano Daddy / Sargam Book letter-note
 // verses + pYIN ear-transcribed chorus (A major, 4/4, q=91, 48 played bars
 // = 107.75 beats, official 2:33 MV yt placeholder). 47 irregular bars in
@@ -1863,14 +1899,14 @@ assert.equal(api.tokenBeats("R"), 1);
 
 // Bar-sum validation across TUNES (61 complete tunes pass strict bar-sum checks)
 const NEEDS_SOURCE_CHECK = new Set([
-  "athousandyears","awholenewworld","banger","faded","hasshass","hereiamtoworship","lover","rememberme","someonelikeyou","whatawonderfulworld"
+  "athousandyears","awholenewworld","banger","faded","hasshass","hereiamtoworship","jugnu","lover","rememberme","someonelikeyou","whatawonderfulworld"
 ]);
 const LEGACY_UNMETERED = new Set([
   "mary","oldmac","londonbridge","rowboat","wheels",
   "sleeping","lassie","threeblind","farmer","hickory","barenecessities","hakunamatata"
 ]);
 
-assert.equal(api.TUNES.length, 83, "must have all 83 tunes");
+assert.equal(api.TUNES.length, 84, "must have all 84 tunes");
 let barValidatedCount = 0;
 for (const t of api.TUNES) {
   assert.ok(Array.isArray(t.meter) && t.meter.length === 2, `${t.id}: missing meter`);
@@ -2286,7 +2322,7 @@ assert.ok(!/gig:\{/.test(html), "hand-authored gig variants must be removed");
   assert.deepEqual(pilotTunes.map(t => t.id).sort(), EXPECTED_PILOT, "only the 4 Phase 1 pilot tunes may have twoHands data");
   assert.deepEqual(
     Array.from(api.RHYTHM_CHECK_PENDING).sort(),
-    ["athousandyears","awholenewworld","banger","faded","hasshass","hereiamtoworship","lover","rememberme","someonelikeyou","whatawonderfulworld"],
+    ["athousandyears","awholenewworld","banger","faded","hasshass","hereiamtoworship","jugnu","lover","rememberme","someonelikeyou","whatawonderfulworld"],
     "RHYTHM_CHECK_PENDING set must match unverified tunes"
   );
 
