@@ -798,15 +798,39 @@ const swedenN = gigTokens("sweden");
 assert.deepEqual(swedenN.slice(0, 3).map(n => n.pitch.replace(/[+-]/g, "")), ["G", "D", "A"]);
 assert.deepEqual(swedenN.slice(0, 3).map(n => n.beats), [2, 2, 2]);
 
-// Coffin Dance (Astronomia): Betacustic beginner sheet
-// (Musicnotes MN0227183, A minor, 4/4, q = 70), page-1 preview
-// (10 bars, lettered heads). Bars 1-4 are straight eighth-note
-// riff bars; bars 5-6 and their repeat in 9-10 mix quarters with
-// beamed eighth pairs; bars 7-8 jump A4 to A5 in eighths after a
-// quarter. Every bar totals 4 by beams and arithmetic.
+// Coffin Dance (Astronomia): RixiFR MuseScore arrangement (scores/6226433,
+// Bb major / G minor, 4/4, q = 120, 49 written bars expanded sectionally per
+// D34a: 1-16 x2 + 17-32 x2 + 33-49 = 81 played bars = 324 beats).
+// Range F4-Bb5 fits on Gigglescape without octave folding.
+const cdTune = api.TUNES.find(x => x.id === "coffindance");
+assert.equal(cdTune.bpm, 120);
+assert.deepEqual(cdTune.meter, [4, 4]);
+assert.ok(!cdTune.barMeters, "coffindance must not have barMeters");
+assert.equal(cdTune.casio.startKey, 12);
+assert.equal(cdTune.casio.lines.length, 81);
+assert.ok(cdTune.casio.lines.every(l => l[1] === ""), "coffindance must be instrumental");
+assert.ok(cdTune.source && cdTune.source.includes("RixiFR") && cdTune.source.includes("6226433"),
+  "coffindance source must attribute RixiFR MuseScore 6226433");
+assert.deepEqual(
+  cdTune.casio.lines.slice(0, 16).map(l => l[0]),
+  cdTune.casio.lines.slice(16, 32).map(l => l[0]),
+  "bars 1-16 sectional repeat must expand identically in lines 0..15 and 16..31"
+);
+assert.deepEqual(
+  cdTune.casio.lines.slice(32, 48).map(l => l[0]),
+  cdTune.casio.lines.slice(48, 64).map(l => l[0]),
+  "bars 17-32 sectional repeat must expand identically in lines 32..47 and 48..63"
+);
+assert.equal(cdTune.casio.lines[77][0], "C5:0.5 C5:0.5 C5:0.5 C5:0.5 Eb5:0.5 Eb5:0.5 Eb5:0.5 Eb5:0.5");
+assert.equal(cdTune.casio.lines[80][0], "G4:4");
+const cdSeq = api.buildSequence(cdTune.casio, "casio");
+assert.equal(cdSeq.reduce((s, e) => s + e.beats, 0), 324);
 const coffindanceN = gigTokens("coffindance");
-assert.deepEqual(coffindanceN.slice(0, 3).map(n => n.pitch.replace(/[+-]/g, "")), ["C", "C", "C"]);
-assert.deepEqual(coffindanceN.slice(0, 3).map(n => n.beats), [0.5, 0.5, 0.5]);
+assert.deepEqual(coffindanceN.slice(0, 3).map(n => n.pitch.replace(/[+-]/g, "")), ["G", "F", "D#"]);
+assert.deepEqual(coffindanceN.slice(0, 3).map(n => n.beats), [1, 0.5, 0.5]);
+assert.equal(coffindanceN[0].key, 5, "Coffin Dance Gigglescape must start on G4 (key 5)");
+assert.ok(!api.generateGigVariant(cdTune).start.includes("fold"),
+  "Coffin Dance F4-Bb5 fits on Gigglescape without octave folding");
 
 // The Gummy Bear Song: Betacustic beginner sheet (Musicnotes
 // MN0228066, A minor, 4/4, q = 89), page-1 preview (pickup bar
