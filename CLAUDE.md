@@ -4,12 +4,12 @@
 Single-page web app of one-finger piano tunes, built for two instruments: Gigglescape and Casio CT-X700 (per commit message and in-page piano switcher). Dark Spotify-like UI (black canvas, green accent) with searchable tune cards. Everything — markup, styles, and tune data — lives in one HTML file.
 
 ## Tech Stack
-- Single static `index.html` (~32 KB), vanilla HTML/CSS/JS, no build step, no dependencies, no framework
+- Single static `index.html` (~255 KB, mostly tune data), vanilla HTML/CSS/JS, no build step, no dependencies, no framework
 - Inter/system font stack; CSS custom properties for the dark theme
 
 ## Architecture / Project Structure
-- `index.html` — only file in the repo. Sticky header (brand, piano segmented switch Gigglescape/Casio, search), card grid (2→3→4 columns responsive), per-tune view/playback in the same file's `<script>`.
-- `.gitignore`; branch `main`, single commit `5ca2582 Piano Sheets: one-finger tunes for Gigglescape and Casio CT-X700`.
+- `index.html` — the whole app. Sticky header (brand, piano segmented switch Gigglescape/Casio, search), card grid (2→3→4 columns responsive), per-tune view/playback in the same file's `<script>`.
+- `test-*.mjs` — dependency-free Node tests. `docs/` — source policy and UML diagrams.
 
 ## Key Files
 `index.html` (the entire app).
@@ -22,14 +22,20 @@ Open `index.html` in a browser (double-click / `file://` works; no server requir
 open index.html        # macOS; or: python3 -m http.server 8000 and visit localhost:8000
 node test-cadence.mjs  # rhythm/tempo/playback wiring
 node test-tablet.mjs   # tablet breakpoints / safe-area / touch targets
+node test-ui.mjs       # start key, tempo, Prev/Next order, highlights, audio resume
 ```
 - Build: none. Lint: none configured.
 
 ## Rhythm, Playback & Tutorial
 - Each note token may carry `:beats` (e.g. `G:2` hold, `C:0.5` quick; default 1) and each tune a `bpm`. This is the cadence — do not strip suffixes.
-- Play button: WebAudio playback (`playTune`/`tokenBeats`/`buildSequence`) scheduled by beats at the tempo slider, highlighting notes in sync. Casio pitches parse directly; Gigglescape pitches use nearest-key tracking from `startKey`.
+- Play button: WebAudio playback (`playTune`/`tokenBeats`/`buildSequence`) scheduled by beats at the tempo slider, highlighting notes in sync. `runPlayback` builds notes only ~2.5 s ahead and drives highlights from the audio clock; do not go back to scheduling a whole tune up front. Casio pitches parse directly; Gigglescape pitches use nearest-key tracking from `startKey`.
 - Follow-along sounds each note for its full beat length, and the small number under each note shows its beats, so holds/quicks are taught, not just pitches.
 - Tablet layout targets iPad Pro 11" and Galaxy Tab S10 in both orientations: ≥700px breakpoints, 3/4-column grids, centred ≤920–980px focus view, `env(safe-area-inset-*)`, 44px touch targets, `@media (hover:none)`.
+
+## Keyboard strip, ties, Back
+- The strip widens to fit each tune, lights the current key during Play and Follow along, and stays pinned while the sheet scrolls (screens ≥600px tall).
+- A tie curve is drawn only when `~` reaches a note of the same pitch. 55 `~` marks in 9 tunes do not (Miraculous, Die With A Smile, Let It Go and others): kept in the data, still to be checked against the scores.
+- An open tune holds one browser history entry, so the system Back button returns to the list.
 
 ## Configuration / Env
 None.
@@ -46,3 +52,6 @@ Tune/note data is embedded in `index.html`'s script. No API, no storage backend.
 
 ## Status
 Complete single-file app (branch `main`). No README — this file is the documentation. No roadmap in repo.
+
+## Model choice
+Workspace rules on which model does what are in `../CLAUDE.md` under "Model routing". Claude Code loads them automatically; in any other tool, read that section before starting. If the file is missing, this repo was cloned outside the workspace: ignore this section.

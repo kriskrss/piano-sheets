@@ -53,6 +53,7 @@
     display:flex; align-items:center; gap:8px; background:var(--elev);
     border-radius:500px; padding:9px 14px;
   }
+  .search:focus-within{box-shadow:0 0 0 2px var(--green);}
   .search span{color:var(--bone); font-size:14px;}
   .search input{
     flex:1; background:transparent; border:0; outline:0; color:var(--white);
@@ -71,12 +72,13 @@
   .card{
     background:var(--card); border-radius:6px; padding:12px; cursor:pointer;
     border:0; text-align:left; color:var(--white); font:inherit; width:100%;
+    display:flex; flex-direction:column; align-items:flex-start;
   }
   .card:hover,.card:active{background:var(--hover);}
   .tile{
     position:relative; border-radius:6px; aspect-ratio:1/1; margin-bottom:10px;
     background:var(--elev); display:flex; align-items:center; justify-content:center;
-    overflow:hidden;
+    overflow:hidden; width:100%; flex:0 0 auto;
   }
   .tile.movie{background:var(--grad);}
   .tile .glyph{font-size:52px; font-weight:700; line-height:1; color:var(--white);}
@@ -90,6 +92,7 @@
   .cardtitle{font-size:14px; font-weight:600; line-height:1.25; margin:0 0 2px;}
   .cardsub{color:var(--mist); font-size:12px; margin:0;}
   .flagchip{display:inline-block; font-size:11px; font-weight:600; color:#7a4b00; background:#ffe1a8; border-radius:999px; padding:2px 8px; margin:4px 0 0;}
+  .flagchip[hidden]{display:none;}
   .handchip{display:inline-block; font-size:11px; font-weight:600; background:rgba(80,155,245,0.16); color:#8ec2ff; border-radius:999px; padding:2px 8px; margin:4px 6px 0 0;}
   .empty{color:var(--mist); padding:24px 0; text-align:center;}
   /* ---------- focus view ---------- */
@@ -120,12 +123,16 @@
   }
   /* keyboard strip */
   .kbwrap{margin:14px 0 4px;}
+  @media (min-height:600px){
+    .kbwrap{position:sticky; top:62px; z-index:4; background:var(--canvas); margin:8px 0 4px; padding:6px 0;}
+    #focus{scroll-padding-top:190px;}
+  }
   .kb{position:relative; display:flex; height:74px; user-select:none;}
   .wkey{
     flex:1; background:var(--white); border:1px solid var(--iron);
     border-radius:0 0 4px 4px; position:relative;
   }
-  .wkey.start{background:var(--green);}
+  .wkey.start,.bkey.start,.wkey.cur,.bkey.cur{background:var(--green);}
   .wkey .lab{
     position:absolute; bottom:4px; left:0; right:0; text-align:center;
     font-size:10px; font-weight:700; color:#000;
@@ -291,7 +298,7 @@
 </header>
 <main id="home"></main>
 
-<div id="focus" aria-live="polite">
+<div id="focus" role="dialog" aria-modal="true" aria-labelledby="fName">
   <div class="fbar">
     <button class="roundbtn" id="backBtn" aria-label="Back to all tunes">&#8592;</button>
     <div class="ftitle" id="fTitle"></div>
@@ -340,7 +347,7 @@
    Lines: [notes, lyric]. Notes are space separated tokens.
    Token suffix :beats is how long the note lasts (default 1), e.g. G:2 is a
    2-beat hold, C:0.5 is a quick half-beat. R or R:beats is an explicit rest.
-   Trailing ~ ties a note to the next note of the same pitch. bpm is the tune's tempo.
+   Trailing ~ ties a note to the next note of the same pitch (the curve is drawn only if it does). bpm is the tune's tempo.
    casio = canonical score in scientific pitch names, middle C = C4.
    gig   = Gigglescape 15-white-key toy piano (C4..C6), generated deterministically
            from casio with @key pins (1-15) and octave hints where needed.
@@ -751,7 +758,7 @@ const TUNES = [
     lines:[["R:0.5 C5:0.5 Eb5:0.5 F5:0.5 F#5:0.5 F5:0.5 Eb5:0.5",""],["C5:1.5 Bb4:0.25 Eb5:0.25 C5:1 R:0.5",""],["R:0.5 C5:0.5 Eb5:0.5 F5:0.5 F#5:0.5 F5:0.5 Eb5:0.5",""],["F#5:1.5 R:0.25 R:0.25 Gb5:0.33 F5:0.33 Eb5:0.33 Gb5:0.33 F5:0.33 Eb5:0.33",""],["R:0.5 C5:0.5 Eb5:0.5 F5:0.5 F#5:0.5 F5:0.5 Eb5:0.5",""],["C5:1.5 Bb4:0.25 Eb5:0.25 C5:1 R:0.5",""],["R:0.5 C5:0.5 Eb5:0.5 F5:0.5 F#5:0.5 F5:0.5 Eb5:0.5",""],["F#5:1.5 R:0.25 R:0.25 Gb5:0.33 F5:0.33 Eb5:0.33 Gb5:0.33 F5:0.33 Eb5:0.33",""],["R:0.5 C5:0.5 Eb5:0.5 F5:0.5 F#5:0.5 F5:0.5 Eb5:0.5",""],["C5:1.5 Bb4:0.25 Eb5:0.25 C5:1 R:0.5",""],["R:0.5 C5:0.5 Eb5:0.5 F5:0.5 F#5:0.5 F5:0.5 Eb5:0.5",""],["F#5:1.5 R:0.25 R:0.25 Gb5:0.33 F5:0.33 Eb5:0.33 Gb5:0.33 F5:0.33 Eb5:0.33",""],["R:0.5 C5:0.5 Eb5:0.5 F5:0.5 F#5:0.5 F5:0.5 Eb5:0.5",""],["C5:1.5 Bb4:0.25 Eb5:0.25 C5:1 R:0.5",""],["F#4:1.5 R:0.25 R:0.25 R:2",""],["R:0.5 C5:0.5 Eb5:0.5 F5:0.5 F#5:0.5 F5:0.5 Eb5:0.5",""],["C5:1.5 Bb4:0.25 Eb5:0.25 C5:1 R:0.5",""],["R:0.5 C5:0.5 Eb5:0.5 F5:0.5 F#5:0.5 F5:0.5 Eb5:0.5",""],["F#5:1.5 R:0.25 R:0.25 Gb5:0.33 F5:0.33 Eb5:0.33 Gb5:0.33 F5:0.33 Eb5:0.33",""],["D5:4",""]] } },
 { id:"toxic", title:"Toxic (BoyWithUke)", group:"Pop favorites", glyph:"&#9834;", bpm:180, yt:"https://www.youtube.com/watch?v=F2sbH65Z9LA", meter:[2,2],
   tip:"BoyWithUke's Toxic, from the Betacustic beginner sheet (MN0253792). The sheet is in A minor and cut time (2/2) with the half note at 90, so the app runs at 180 quarter beats to match. The chords walk Am, G, F, E all the way through. Bar 10 has an eighth rest after the A, and bars 12 and 16 open with a quarter rest before the E D pairs begin. Ties into bars 11 and 18 are marked with ~. The G sharps in bar 5 belong to the E major chord - the sharp sign prints once and carries to the second G.",
-  casio:{ startKey:13, start:"Start on A4, above middle C (C4).\nThe melody runs from G4 up to A5. The top notes (F5, G5, A5) sit above the printed window - play them above E5.",
+  casio:{ startKey:15, start:"Start on C5, the C above middle C (C4).\nThe melody runs from G4 up to A5.",
     lines:[["C5:1 C5:1 C5:1 C5:1","All my friends are tox-ic"],["C5:1 A4:1 E5:1 E5:1","all am-bi-tion-less"],["D5:1 C5:1 B4:1 B4:1","so rude and al-ways neg-a-tive"],["C5:1 A4:1 B4:1 C5:1","—"],["B4:1 A4:1 G#4:1 G#4:1","—"],["A4:1 A4:1 E5:1 E5:0.5 E5:0.5","—"],["E5:1 C5:1 B4:1 B4:1","—"],["C5:1 A4:1 B4:1 C5:1","—"],["B4:1 C5:1 B4:1 C5:1","—"],["A4:1 R:0.5 C5:0.5 F5:0.5 F5:0.5 G5:1~","—"],["G5:0.5 E5:1 E5:1 E5:1 D5:0.5","—"],["R:1 E5:0.5 D5:0.5 E5:0.5 D5:0.5 E5:0.5 D5:0.5","—"],["E5:0.5 D5:0.5 E5:0.5 D5:0.5 E5:0.5 D5:0.5 E5:1","—"],["D5:1 D5:0.5 C5:1 C5:0.5 F5:0.5 F5:0.5","—"],["A5:1 A5:0.5 E5:0.5 E5:0.5 E5:0.5 E5:0.5 D5:0.5","—"],["R:1 E5:0.5 D5:0.5 E5:0.5 D5:0.5 E5:0.5 D5:0.5","—"],["E5:0.5 D5:0.5 E5:0.5 D5:0.5 E5:0.5 D5:0.5 E5:0.5 D5:0.5~","—"],["D5:1 C5:1 G4:1 E5:0.5 D5:0.5","—"]] } },
 { id:"jugnu", title:"Jugnu (Badshah, Nikhita Gandhi)", group:"Indian favorites", glyph:"&#9834;", bpm:125, yt:"https://www.youtube.com/watch?v=EpX-tF7qN58", meter:[4,4], barMeters:{0:3.5,1:1.75,2:3.5,3:5.25,4:3.5,5:2.5,6:3.25,7:3.75,8:2,11:1.5,12:5.25,13:1.25,14:3.75,15:2.25,16:3.75,17:2.75,18:4.25,19:0.75,20:4.5,21:2,22:4.25,23:4.5,24:3.5,25:3.75,26:4.25,27:0.75,28:4.25,29:0.75,30:3.5,31:3.5,33:3.5,34:3,35:3.75,36:4.25,37:0.75,38:5,39:4.5},
   source:"Jugnu letter notes by PIX Series (https://www.pixseries.com/jugnu-notations) + vocal-stem pYIN alignment",
@@ -785,6 +792,7 @@ let piano = localStorage.getItem("pianoSheetsPiano") || "gig";
 if(!PIANO_NAMES[piano]) piano = "gig";
 let casioHands = localStorage.getItem("pianoSheetsHands") === "two" ? "two" : "one";
 let currentId = null, follow = false, noteIdx = -1, wakeLock = null, currentBpm = 100;
+let pumpPlayback = null;
 let audioCtx = null, masterGain = null, playbackTimers = [], playing = false, currentSeq = [];
 let currentTwoHandTimeline = null;
 let autoScrollHold = false, currentPlayEl = null, playbackLastLineEl = null;
@@ -888,6 +896,7 @@ function buildSequence(v, inst){
           prevEv.midis.every((m, idx)=>m===midis[idx]));
         const tiedContinuation = !!(prevEv && prevEv.tied && sameMidis);
         ev = {kind:"note", pitch, beats, midi, midis, tied, tiedContinuation, totalBeats:beats, key, lineIdx};
+        if(tiedContinuation) prevEv.tieJoins = true;
         if(tiedContinuation && lastTieHead){ lastTieHead.totalBeats += beats; }
         else { lastTieHead = tied ? ev : null; }
         prev = midi;
@@ -1046,7 +1055,10 @@ function ensureAudio(){
   if(!hasNativePlaybackSession && speakerEl && speakerEl.paused){
     try{ const p = speakerEl.play(); if(p && p.catch) p.catch(function(){}); }catch(e){}
   }
-  if(audioCtx.state==="suspended") audioCtx.resume();
+  /* iOS parks the context in "interrupted" (not "suspended") after a call or screen lock. */
+  if(audioCtx.state !== "running" && audioCtx.state !== "closed"){
+    const p = audioCtx.resume(); if(p && p.catch) p.catch(function(){});
+  }
   return true;
 }
 let activeStepVoices = { rh: [], lh: [] };
@@ -1219,7 +1231,7 @@ function setAutoScrollHold(on){
 }
 function stopPlayback(){
   const wasPlaying = playing;
-  playbackTimers.forEach(clearTimeout); playbackTimers = [];
+  playbackTimers.forEach(clearTimeout); playbackTimers = []; pumpPlayback = null;
   dampHandVoices("all");
   stepHandEndBeat = { rh: -1, lh: -1 };
   if(audioCtx && scheduledVoices.length){
@@ -1243,9 +1255,9 @@ function stopPlayback(){
   setAutoScrollHold(false);
   currentPlayEl = null;
   playbackLastLineEl = null;
-  if(wasPlaying && currentTwoHandTimeline){
+  if(wasPlaying){
     clearNoteHighlights();
-    restoreTwoHandKbStart(currentTwoHandTimeline);
+    restoreKbStart();
   }
   const b = $("#playBtn"); if(b) b.innerHTML = "&#9654; Play tune";
 }
@@ -1297,6 +1309,19 @@ function restoreTwoHandKbStart(tl){
       if(idx === 0) setKeyLabel(el, m === 60 ? (el.classList.contains("lh-start") ? "C4\u00b7LR" : "C4\u00b7R") : (el.classList.contains("lh-start") ? "L\u00b7R" : "R"));
     });
   }
+}
+/* One-finger strip: light the key being played, or the start key when ev is null. */
+function paintKb(ev){
+  const kb = $("#fKb");
+  const midi = ev ? (ev.kind==="note" ? String(ev.midi) : null) : null;
+  Array.from(kb.children).forEach(k=>{
+    k.classList.toggle("start", !ev && k.dataset.midi === kb.dataset.start);
+    k.classList.toggle("cur", midi !== null && k.dataset.midi === midi);
+  });
+}
+function restoreKbStart(){
+  if(currentTwoHandTimeline) restoreTwoHandKbStart(currentTwoHandTimeline);
+  else paintKb(null);
 }
 function paintTwoHandKb(slice){
   const keys = Array.from(document.querySelectorAll("#fKb [data-midi]"));
@@ -1513,6 +1538,42 @@ function buildTwoHandTimeline(tune, twoHands){
   const playableSlices = slices.filter(s => !!(s.rhAttack || s.lhAttack));
   return { rhLines, lhLines, rhSeq, lhSeq, slices, playableSlices, cadenceBeat, totalBeats, beatToSec };
 }
+/* Plays events [{at, sound(when), show()}], at = seconds from the start, in order.
+   Notes are built only PLAY_AHEAD_SEC ahead, so long tunes start promptly, and
+   highlights follow the audio clock, so they cannot drift from the sound. */
+const PLAY_LEAD_SEC = 0.06, PLAY_AHEAD_SEC = 2.5;
+function runPlayback(events, endSec, onDone){
+  const t0 = audioCtx.currentTime + PLAY_LEAD_SEC;
+  let nextSound = 0, nextShow = 0;
+  pumpPlayback = function(){
+    playbackTimers = [];
+    const now = audioCtx.currentTime - t0;
+    while(nextSound < events.length && events[nextSound].at <= now + PLAY_AHEAD_SEC){
+      const e = events[nextSound++];
+      if(e.sound && e.at > now - 0.05) e.sound(t0 + e.at); /* after a stall, skip missed notes */
+    }
+    let due = null;
+    while(nextShow < events.length && events[nextShow].at <= now) due = events[nextShow++];
+    if(due) due.show();
+    if(now >= endSec + 0.18){ pumpPlayback = null; onDone(); return; }
+    const wait = nextShow < events.length ? (events[nextShow].at - now) * 1000 : 200;
+    playbackTimers = [setTimeout(()=>{ if(pumpPlayback) pumpPlayback(); }, Math.max(8, Math.min(200, wait)))];
+  };
+  pumpPlayback();
+}
+function finishPlayback(){
+  playbackTimers = [];
+  playing = false;
+  setAutoScrollHold(false); currentPlayEl = null; playbackLastLineEl = null;
+  noteIdx = -1;
+  clearNoteHighlights();
+  restoreKbStart();
+  const b = $("#playBtn"); if(b) b.innerHTML = "&#9654; Play tune";
+  if(audioCtx){
+    const now = audioCtx.currentTime;
+    scheduledVoices = scheduledVoices.filter(v => v.stopTime > now);
+  }
+}
 function playTune(){
   if(playing){ stopPlayback(); return; }
   const tune = TUNES.find(x => x.id === currentId) || { meter: [4, 4] };
@@ -1524,32 +1585,33 @@ function playTune(){
     follow = false; updateFollowUI(); clearNoteHighlights();
     playing = true; $("#playBtn").textContent = "Stop";
     setAutoScrollHold(false); currentPlayEl = null; playbackLastLineEl = null;
-    const leadSec = 0.06, t0 = audioCtx.currentTime + leadSec;
-    tl.slices.forEach((slice, si)=>{
+    const events = tl.slices.map((slice, si)=>{
       const baseAt = tl.beatToSec(slice.beat);
       const seedMidi = (slice.rhAttack && slice.rhAttack.midi) || (slice.lhAttack && slice.lhAttack.midi) || 60;
       const h = Math.sin((si + 1) * 12.9898 + seedMidi * 78.233) * 43758.5453;
       const jitter = (si === 0 || (!slice.rhAttack && !slice.lhAttack)) ? 0 : ((h - Math.floor(h)) * 2 - 1) * 0.004;
       const at = Math.max(0, baseAt + jitter);
-      if(slice.lhAttack){
-        const ev = slice.lhAttack, n = ev.midis.length;
-        const slotSec = tl.beatToSec(ev.holdEndBeat) - baseAt;
-        const velPitch = ev.vel * LH_VEL_SCALE / Math.pow(n, 0.35);
-        ev.midis.forEach((m, k)=>{
-          playToneAt(m, t0 + at + k * 0.008, slotSec, {
-            inst: "casio", vel: velPitch, legato: ev.legato, detuneBias: ev.detuneBias
+      const sound = when => {
+        if(slice.lhAttack){
+          const ev = slice.lhAttack, n = ev.midis.length;
+          const slotSec = tl.beatToSec(ev.holdEndBeat) - baseAt;
+          const velPitch = ev.vel * LH_VEL_SCALE / Math.pow(n, 0.35);
+          ev.midis.forEach((m, k)=>{
+            playToneAt(m, when + k * 0.008, slotSec, {
+              inst: "casio", vel: velPitch, legato: ev.legato, detuneBias: ev.detuneBias
+            });
           });
-        });
-      }
-      if(slice.rhAttack){
-        const ev = slice.rhAttack;
-        const slotSec = tl.beatToSec(ev.holdEndBeat) - baseAt;
-        const rhRoll = slice.lhAttack ? 0.004 : 0;
-        playToneAt(ev.midi, t0 + at + rhRoll, slotSec, {
-          inst: "casio", vel: ev.vel, legato: ev.legato, detuneBias: ev.detuneBias
-        });
-      }
-      playbackTimers.push(setTimeout(()=>{
+        }
+        if(slice.rhAttack){
+          const ev = slice.rhAttack;
+          const slotSec = tl.beatToSec(ev.holdEndBeat) - baseAt;
+          const rhRoll = slice.lhAttack ? 0.004 : 0;
+          playToneAt(ev.midi, when + rhRoll, slotSec, {
+            inst: "casio", vel: ev.vel, legato: ev.legato, detuneBias: ev.detuneBias
+          });
+        }
+      };
+      const show = () => {
         const anchor = (slice.rhAttack && slice.rhAttack.el) || (slice.lhAttack && slice.lhAttack.el) || (slice.rhEvent && slice.rhEvent.el) || (slice.lhEvent && slice.lhEvent.el);
         if(anchor) currentPlayEl = anchor;
         paintTwoHandSlice(tl, slice, {
@@ -1557,21 +1619,10 @@ function playTune(){
           lastLineEl: playbackLastLineEl,
           onLineEl(el){ playbackLastLineEl = el; }
         });
-      }, (at + leadSec) * 1000));
+      };
+      return {at, sound, show};
     });
-    playbackTimers.push(setTimeout(()=>{
-      playbackTimers = [];
-      playing = false;
-      setAutoScrollHold(false); currentPlayEl = null; playbackLastLineEl = null;
-      noteIdx = -1;
-      clearNoteHighlights();
-      restoreTwoHandKbStart(tl);
-      const b = $("#playBtn"); if(b) b.innerHTML = "&#9654; Play tune";
-      if(audioCtx){
-        const now = audioCtx.currentTime;
-        scheduledVoices = scheduledVoices.filter(v => v.stopTime > now);
-      }
-    }, (tl.beatToSec(tl.totalBeats) + leadSec) * 1000 + 180));
+    runPlayback(events, tl.beatToSec(tl.totalBeats), finishPlayback);
     return;
   }
   if(!currentSeq.length || !ensureAudio()) return;
@@ -1580,25 +1631,26 @@ function playTune(){
   setAutoScrollHold(false); currentPlayEl = null; playbackLastLineEl = null;
   computeNoteExpressiveness(tune, currentSeq);
   const isLegacyUnmetered = !!(tune.id && LEGACY_UNMETERED.has(tune.id));
-  const beatSec = 60 / tempoBpm(), leadSec = 0.06, t0 = audioCtx.currentTime + leadSec;
+  const beatSec = 60 / tempoBpm();
   let offset = 0;
-  currentSeq.forEach((n,i)=>{
+  const events = currentSeq.map((n,i)=>{
     if(isLegacyUnmetered && i > 0 && n.lineIdx !== currentSeq[i - 1].lineIdx) offset += 0.030;
     const h = Math.sin((i + 1) * 12.9898 + (n.midi || 60) * 78.233) * 43758.5453;
     const jitter = (i === 0 || n.kind !== "note" || n.tiedContinuation) ? 0 : ((h - Math.floor(h)) * 2 - 1) * 0.004;
     const ritMult = n.isCadenceTail ? 1.08 : 1.0;
     const at = Math.max(0, offset + jitter);
-    if(n.kind==="note" && !n.tiedContinuation){
-      playToneAt(n.midi, t0 + at, n.totalBeats * beatSec * ritMult, {
+    const sound = n.kind==="note" && !n.tiedContinuation ? when => {
+      playToneAt(n.midi, when, n.totalBeats * beatSec * ritMult, {
         inst: piano, vel: n.vel, legato: n.legato, detuneBias: n.detuneBias
       });
-    }
-    playbackTimers.push(setTimeout(()=>{
+    } : null;
+    const show = () => {
       currentSeq.forEach((ev,j)=>{
         if(!ev.el) return;
         ev.el.classList.toggle("cur", j===i);
         ev.el.classList.toggle("done", j<i);
       });
+      paintKb(n);
       if(n.el){
         currentPlayEl = n.el;
         if(!autoScrollHold){
@@ -1609,21 +1661,11 @@ function playTune(){
           }
         }
       }
-    }, (at + leadSec) * 1000));
+    };
     offset += n.beats * beatSec * ritMult;
+    return {at, sound, show};
   });
-  playbackTimers.push(setTimeout(()=>{
-    playbackTimers = [];
-    playing = false;
-    setAutoScrollHold(false); currentPlayEl = null; playbackLastLineEl = null;
-    noteIdx = -1;
-    clearNoteHighlights();
-    const b = $("#playBtn"); if(b) b.innerHTML = "&#9654; Play tune";
-    if(audioCtx){
-      const now = audioCtx.currentTime;
-      scheduledVoices = scheduledVoices.filter(v => v.stopTime > now);
-    }
-  }, (offset + leadSec) * 1000 + 180));
+  runPlayback(events, offset, finishPlayback);
 }
 
 const $ = s => document.querySelector(s);
@@ -1756,6 +1798,11 @@ document.querySelectorAll("#handSeg button").forEach(b=>{
 });
 $("#searchInput").addEventListener("input", e=> renderHome(e.target.value));
 
+/* Tunes in the order the home screen shows them, so Prev/Next follow it. */
+function orderedTunes(){
+  const rank = t => { const i = GROUPS.indexOf(t.group); return i < 0 ? GROUPS.length : i; };
+  return TUNES.slice().sort((a,b)=> rank(a) - rank(b));
+}
 function renderHome(filter){
   const f = (filter||"").trim().toLowerCase();
   homeEl.innerHTML = "";
@@ -1769,13 +1816,13 @@ function renderHome(filter){
     const head = document.createElement("div");
     head.className = "sechead";
     head.innerHTML = "<h2></h2><div class='count'></div>";
-    head.querySelector("h2").textContent = g.replace("Toddler rhymes - ","");
+    head.querySelector("h2").textContent = g;
     head.querySelector(".count").textContent = tunes.length + (tunes.length===1?" tune":" tunes");
     sec.appendChild(head);
     const grid = document.createElement("div"); grid.className = "grid";
     tunes.forEach(t=>{
       const card = document.createElement("button");
-      card.className = "card";
+      card.className = "card"; card.dataset.id = t.id;
       const movie = t.group==="Movie themes";
       card.innerHTML =
         "<div class='tile"+(movie?" movie":"")+"'><div class='glyph"+(movie?"":" dim")+"'>"+t.glyph+"</div>"+
@@ -1805,7 +1852,7 @@ function renderHome(filter){
     homeEl.appendChild(d);
   }
 }
-/* keyboard strip: whites from C. gig = 15 whites (C..C), casio window = 17 whites (C..E) with middle C at index 8; two-hands = 24 whites (F2..A5) */
+/* keyboard strip: whites from C. gig = 15 whites (C..C), casio strip = 17+ whites from C3, or from C4 for tunes that never go below it but pass E5, widened to fit the tune; two-hands = 24 whites (F2..A5) */
 function buildKeyboard(v, tune, tl){
   const kb = $("#fKb"); kb.innerHTML = "";
   if(isTwoHands(tune)){
@@ -1839,26 +1886,37 @@ function buildKeyboard(v, tune, tl){
     return;
   }
   kb.classList.remove("twohands");
-  const whites = piano==="gig" ? 15 : 17;
+  const gig = piano==="gig";
   const letters = ["C","D","E","F","G","A","B"];
   const blackAfter = {C:1,D:1,F:1,G:1,A:1};
+  const midis = buildSequence(v).filter(n=>n.kind==="note").map(n=>n.midi);
+  const startMidi = midis.length ? midis[0] : null;
+  const lo = Math.min(60, ...midis), hi = Math.max(60, ...midis);
+  const baseOct = gig || (lo >= 60 && hi > 76) ? 4 : Math.min(3, Math.floor(lo/12) - 1);
+  const whiteMidi = i => (baseOct + 1 + Math.floor((i-1)/7)) * 12 + SEMI[letters[(i-1)%7]];
+  let whites = gig ? 15 : 17;
+  while(!gig && whiteMidi(whites) < hi) whites++;
+  kb.dataset.start = String(startMidi);
   for(let i=1;i<=whites;i++){
     const letter = letters[(i-1)%7];
+    const midi = whiteMidi(i);
     const w = document.createElement("div");
-    w.className = "wkey" + (i===v.startKey ? " start" : "");
-    if(piano==="casio" && i===8){ w.innerHTML = "<div class='lab'>C4</div>"; }
+    w.dataset.midi = String(midi);
+    w.className = "wkey" + (midi===startMidi ? " start" : "");
+    if(!gig && midi===60){ w.innerHTML = "<div class='lab'>C4</div>"; }
     kb.appendChild(w);
     if(blackAfter[letter] && i<whites){
       const b = document.createElement("div");
-      b.className = "bkey";
+      b.dataset.midi = String(midi + 1);
+      b.className = "bkey" + (midi+1===startMidi ? " start" : "");
       b.style.left = (i/whites*100) + "%";
       b.style.width = (100/whites*0.62) + "%";
       kb.appendChild(b);
     }
   }
-  $("#kbLeft").textContent = piano==="gig" ? "Left C" : "C3";
-  $("#kbMid").textContent = piano==="gig" ? "Middle C is the 8th white key" : "Middle C = C4";
-  $("#kbRight").textContent = piano==="gig" ? "Top C" : "E5";
+  $("#kbLeft").textContent = gig ? "Left C" : "C" + baseOct;
+  $("#kbMid").textContent = gig ? "Middle C is the 8th white key" : "Middle C = C4";
+  $("#kbRight").textContent = gig ? "Top C" : letters[(whites-1)%7] + (baseOct + Math.floor((whites-1)/7));
 }
 function autoTwoHandStart(tl){
   const firstLh = tl.lhSeq.find(e => e.kind === "note" && !e.tiedContinuation);
@@ -1886,17 +1944,35 @@ function makeTokSpan(ev, seqIdx, hand){
     if(isCont) s.dataset.tie = "1";
     else s.dataset.note = "1";
     const pitchEl = document.createElement("span");
-    pitchEl.textContent = ev.pitch + (ev.tied ? "\u203f" : "");
+    pitchEl.textContent = ev.pitch + (ev.tieJoins ? "\u203f" : "");
     s.appendChild(pitchEl);
     const dur = document.createElement("span"); dur.className = "dur"; dur.textContent = beatsLabel(ev.beats); s.appendChild(dur);
   }
   return s;
 }
+/* While a tune is open, keep Tab and screen readers out of the list behind it. */
+function setHomeInert(on){
+  [homeEl, $("header")].forEach(el=>{ if(el) el.inert = on; });
+}
+/* Each open tune owns one history entry, so the system Back button or swipe
+   returns to the list instead of leaving the app. */
+function historyTune(){
+  try{ return (history.state && history.state.tune) || null; }catch(e){ return null; }
+}
+function setHistoryTune(id, replace){
+  try{ history[replace ? "replaceState" : "pushState"]({tune:id}, ""); }catch(e){}
+}
 function openTune(id){
+  setHistoryTune(id, !!currentId);
+  showTune(id);
+}
+function showTune(id){
   stopPlayback();
   currentId = id; follow = false; noteIdx = -1;
   renderFocus(true);
   focusEl.scrollTop = 0;
+  setHomeInert(true);
+  const back = $("#backBtn"); if(back && back.focus) back.focus({preventScroll:true});
 }
 function renderFocus(scroll){
   const t = TUNES.find(x=>x.id===currentId);
@@ -2028,9 +2104,9 @@ function renderFocus(scroll){
     if(ytUrl){ ytEl.href = ytUrl; ytEl.style.display = "inline-block"; }
     else ytEl.style.display = "none";
     if(hintEl) hintEl.textContent = "Stacked notes play together (R = green right hand, L = blue left hand). C3+G3 means press both keys at once; \u2500\u2500 means keep holding.";
-    const idx = TUNES.indexOf(t);
+    const idx = orderedTunes().indexOf(t);
     $("#fProgress").textContent = (idx+1) + " of " + TUNES.length;
-    setTempo(t.bpm || 100);
+    if(scroll) setTempo(t.bpm || 100); /* keep the practice tempo when only the piano or hands change */
     updateFollowUI();
     if(scroll) focusEl.scrollTop = 0;
     return;
@@ -2071,7 +2147,7 @@ function renderFocus(scroll){
           else s.dataset.note = "1";
           s.dataset.beats = beats;
           const pitchEl = document.createElement("span");
-          pitchEl.textContent = tokenPitch(tok) + (ev && ev.tied ? "\u203f" : "");
+          pitchEl.textContent = tokenPitch(tok) + (ev && ev.tieJoins ? "\u203f" : "");
           s.appendChild(pitchEl);
           const dur = document.createElement("span"); dur.className = "dur"; dur.textContent = beatsLabel(beats); s.appendChild(dur);
         }
@@ -2088,9 +2164,9 @@ function renderFocus(scroll){
   else tipEl.style.display = "none";
   if(t.yt){ ytEl.href = t.yt; ytEl.style.display = "inline-block"; }
   else ytEl.style.display = "none";
-  const idx = TUNES.indexOf(t);
+  const idx = orderedTunes().indexOf(t);
   $("#fProgress").textContent = (idx+1) + " of " + TUNES.length;
-  setTempo(t.bpm || 100);
+  if(scroll) setTempo(t.bpm || 100); /* keep the practice tempo when only the piano or hands change */
   updateFollowUI();
   if(scroll) focusEl.scrollTop = 0;
 }
@@ -2121,6 +2197,7 @@ function paintNotes(){
     s.classList.toggle("cur", i===noteIdx);
     s.classList.toggle("done", noteIdx>=0 && i<noteIdx);
   });
+  paintKb(playableSeq()[noteIdx] || null);
   const cur = spans[noteIdx];
   if(cur) cur.scrollIntoView({block:"nearest", behavior:"smooth"});
   $("#nextNoteBtn").textContent = noteIdx >= spans.length-1 ? "Done - tap to restart" : "Next note";
@@ -2204,6 +2281,7 @@ $("#followBtn").addEventListener("click", ()=>{
   stopPlayback(); clearNoteHighlights(); follow = true; noteIdx = 0;
   stepHandEndBeat = { rh: -1, lh: -1 };
   updateFollowUI();
+  const next = $("#nextNoteBtn"); if(next && next.focus) next.focus({preventScroll:true});
   if(currentTwoHandTimeline){
     const s0 = currentTwoHandTimeline.playableSlices[0];
     if(s0) triggerTwoHandStepAudio(s0);
@@ -2222,7 +2300,7 @@ $("#resetBtn").addEventListener("click", ()=>{
   stepHandEndBeat = { rh: -1, lh: -1 };
   follow = false; noteIdx = -1;
   clearNoteHighlights();
-  if(currentTwoHandTimeline) restoreTwoHandKbStart(currentTwoHandTimeline);
+  restoreKbStart();
   updateFollowUI();
 });
 $("#fNotes").addEventListener("click", ()=>{ if(follow) stepNote(); });
@@ -2230,16 +2308,30 @@ function closeFocus(){
   stopPlayback();
   focusEl.classList.remove("open");
   document.body.style.overflow = "";
+  setHomeInert(false);
+  const card = homeEl.querySelector('.card[data-id="' + currentId + '"]');
+  if(card && card.focus) card.focus({preventScroll:true});
   currentId = null;
   if(wakeLock){ try{ wakeLock.release(); }catch(e){} wakeLock = null; $("#wakeBtn").textContent = "Keep screen on"; }
 }
-$("#backBtn").addEventListener("click", closeFocus);
+function leaveTune(){
+  if(!currentId) return;
+  closeFocus();
+  if(historyTune()) history.back();
+}
+$("#backBtn").addEventListener("click", leaveTune);
+if(window.addEventListener) window.addEventListener("popstate", ()=>{
+  const id = historyTune();
+  if(id && TUNES.some(t=>t.id===id)){ if(id !== currentId) showTune(id); }
+  else if(currentId) closeFocus();
+});
 function stepTune(d){
   if(!currentId) return;
   stopPlayback();
-  const i = TUNES.findIndex(x=>x.id===currentId);
-  const n = (i + d + TUNES.length) % TUNES.length;
-  currentId = TUNES[n].id; follow = false; noteIdx = -1;
+  const list = orderedTunes();
+  const i = list.findIndex(x=>x.id===currentId);
+  currentId = list[(i + d + list.length) % list.length].id; follow = false; noteIdx = -1;
+  setHistoryTune(currentId, true);
   renderFocus(true);
 }
 $("#prevTune").addEventListener("click", ()=>stepTune(-1));
@@ -2255,12 +2347,18 @@ $("#wakeBtn").addEventListener("click", async ()=>{
 });
 document.addEventListener("keydown", e=>{
   if(!currentId) return;
-  if(e.key==="Escape") closeFocus();
-  if(follow && (e.key===" " || e.key==="ArrowRight")){ e.preventDefault(); stepNote(); }
+  if(e.key==="Escape"){ leaveTune(); return; }
+  if(!follow || (e.key!==" " && e.key!=="ArrowRight")) return;
+  /* Leave Space to a focused button or link, and both keys to the tempo slider. */
+  const el = e.target && e.target.closest ? e.target.closest("button,a,input") : null;
+  if(el && (e.key===" " || el.tagName==="INPUT")) return;
+  e.preventDefault(); stepNote();
 });
 syncSegs();
 syncHandSeg();
 renderHome("");
+/* Reloading with a tune open brings it back. */
+if(TUNES.some(t=>t.id===historyTune())) showTune(historyTune());
 </script>
 </body>
 </html>

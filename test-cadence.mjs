@@ -136,7 +136,7 @@ const sandbox = {
   }
 };
 sandbox.window = sandbox;
-vm.runInNewContext(scriptMatch[1] + "\nthis.__api = { TUNES, VOICE_PRESETS, RHYTHM_CHECK_PENDING, LH_VEL_SCALE, isRestToken, isTiedToken, tokenBeats, tokenPitch, tokenPitches, tokenKey, beatsLabel, buildSequence, buildTwoHandTimeline, firstNoteLabel, casioMidi, generateGigVariant, playToneAt, playTune, openTune, stepNote, ensureAudio, stopPlayback, computeNoteExpressiveness, setPiano, setHands, isTwoHands, setTempo, tempoBpm, getScheduledVoices(){ return scheduledVoices; }, getActiveStepVoices(){ return activeStepVoices; }, getFollowBtn(){ return { follow, noteIdx }; }, startFollow(){ stopPlayback(); clearNoteHighlights(); follow = true; noteIdx = 0; stepHandEndBeat = { rh: -1, lh: -1 }; updateFollowUI(); if(currentTwoHandTimeline && currentTwoHandTimeline.playableSlices[0]) triggerTwoHandStepAudio(currentTwoHandTimeline.playableSlices[0]); }, resetAudio(){ audioCtx = null; masterGain = null; songBus = null; masterEqNode = null; revSendNode = null; hammerBuf = null; speakerEl = null; speakerDest = null; hasNativePlaybackSession = false; waveCache.clear(); scheduledVoices = []; activeStepVoices = { rh: [], lh: [] }; stepHandEndBeat = { rh: -1, lh: -1 }; }, setAudioCtx(c, m, opts){ audioCtx = c; masterGain = m; songBus = null; masterEqNode = null; revSendNode = null; waveCache.clear(); scheduledVoices = []; activeStepVoices = { rh: [], lh: [] }; stepHandEndBeat = { rh: -1, lh: -1 }; hammerBuf = (c && c.createBuffer) ? buildHammerBuffer(c) : null; if(opts && opts.inst) piano = opts.inst; } };", sandbox);
+vm.runInNewContext(scriptMatch[1] + "\nthis.__api = { TUNES, VOICE_PRESETS, RHYTHM_CHECK_PENDING, LH_VEL_SCALE, isRestToken, isTiedToken, tokenBeats, tokenPitch, tokenPitches, tokenKey, beatsLabel, buildSequence, buildTwoHandTimeline, firstNoteLabel, casioMidi, generateGigVariant, playToneAt, playTune, openTune, stepNote, ensureAudio, stopPlayback, computeNoteExpressiveness, setPiano, setHands, isTwoHands, setTempo, tempoBpm, pump(){ if(pumpPlayback) pumpPlayback(); return !!pumpPlayback; }, getScheduledVoices(){ return scheduledVoices; }, getActiveStepVoices(){ return activeStepVoices; }, getFollowBtn(){ return { follow, noteIdx }; }, startFollow(){ stopPlayback(); clearNoteHighlights(); follow = true; noteIdx = 0; stepHandEndBeat = { rh: -1, lh: -1 }; updateFollowUI(); if(currentTwoHandTimeline && currentTwoHandTimeline.playableSlices[0]) triggerTwoHandStepAudio(currentTwoHandTimeline.playableSlices[0]); }, resetAudio(){ audioCtx = null; masterGain = null; songBus = null; masterEqNode = null; revSendNode = null; hammerBuf = null; speakerEl = null; speakerDest = null; hasNativePlaybackSession = false; waveCache.clear(); scheduledVoices = []; activeStepVoices = { rh: [], lh: [] }; stepHandEndBeat = { rh: -1, lh: -1 }; }, setAudioCtx(c, m, opts){ audioCtx = c; masterGain = m; songBus = null; masterEqNode = null; revSendNode = null; waveCache.clear(); scheduledVoices = []; activeStepVoices = { rh: [], lh: [] }; stepHandEndBeat = { rh: -1, lh: -1 }; hammerBuf = (c && c.createBuffer) ? buildHammerBuffer(c) : null; if(opts && opts.inst) piano = opts.inst; } };", sandbox);
 const api = sandbox.__api;
 
 function gigAllTokens(id) {
@@ -2525,7 +2525,19 @@ assert.ok(!/gig:\{/.test(html), "hand-authored gig variants must be removed");
   api.setHands("two");
   api.openTune("twinkle");
   api.playTune();
-  const voices = [...api.getScheduledVoices()];
+  // Voices are built a few seconds ahead of the audio clock, never all at once.
+  const upFront = api.getScheduledVoices().length;
+  assert.ok(upFront > 0 && upFront < 20, `expected only the look-ahead window up front, got ${upFront} voices`);
+  const seenVoices = new Set(api.getScheduledVoices());
+  for (let steps = 0; api.pump(); steps++) {
+    assert.ok(steps < 5000, "playback must finish");
+    for (const v of api.getScheduledVoices()) {
+      if (!seenVoices.has(v)) assert.ok(v.osc.started > mTH.ctx.currentTime, "voices must be scheduled before they are due");
+      seenVoices.add(v);
+    }
+    mTH.ctx.currentTime += 0.2;
+  }
+  const voices = [...seenVoices];
   assert.ok(voices.length > 50, `expected >50 scheduled voices in twinkle twoHands, got ${voices.length}`);
 
   // Slice 0 (beat 0): C3 (48), G3 (55) at +0ms / +8ms; RH C4 (60) at +4ms
@@ -2547,9 +2559,14 @@ assert.ok(!/gig:\{/.test(html), "hand-authored gig variants must be removed");
   assert.ok(vTri0.g.events[1].v < vTriRh.g.events[1].v * 0.55, "3-note LH voice peak gain must stay scaled well below RH melody");
   assert.ok(vC3.g.events[1].v < vC4.g.events[1].v, "LH dyad peak gain must be softer than RH downbeat");
 
+  mTH.ctx.currentTime = 0;
+  api.playTune();
+  const liveVoices = [...api.getScheduledVoices()].filter(v => !seenVoices.has(v));
+  assert.ok(liveVoices.length > 0);
   api.stopPlayback();
+  assert.equal(api.pump(), false, "stopPlayback must cancel the look-ahead pump");
   assert.equal(api.getScheduledVoices().length, 0, "stopPlayback must clear all two-hand voices");
-  for (const v of voices) {
+  for (const v of liveVoices) {
     assert.ok(v.osc.stopped <= 0.02, "every two-hand voice must stop cleanly on stopPlayback");
   }
 
