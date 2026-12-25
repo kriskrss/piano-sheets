@@ -44,7 +44,7 @@ const sb = {
 sb.window = sb;
 vm.runInNewContext(html.match(/<script>([\s\S]*?)<\/script>/)[1] + `
 ;this.app = { TUNES, GROUPS, buildSequence, casioMidi, openTune, setPiano, setHands, setTempo, stepTune, stopPlayback, ensureAudio,
-  leaveTune, runPlayback, pump(){ if(pumpPlayback) pumpPlayback(); return !!pumpPlayback; }, paintKb,
+  leaveTune, runPlayback, staffBars, drawStaff, tuneVoices, eventNames, setView, LESSONS, exerciseVoices, openLesson, leaveLesson, NOTES_DIFFER, get tl(){ return currentTwoHandTimeline; }, get lesson(){ return lessonId; }, pump(){ if(pumpPlayback) pumpPlayback(); return !!pumpPlayback; }, paintKb,
   get id(){ return currentId; }, get bpm(){ return currentBpm; }, get seq(){ return currentSeq; }, set playing(v){ playing = v; }, set ctx(v){ audioCtx = v; } };`, sb);
 const app = sb.app;
 
@@ -133,6 +133,59 @@ check("playback follows the audio clock and skips notes missed in a stall", () =
   assert.equal(log.slice(4).join(" "), "s7@17.06 v6");
   ctx.currentTime = 19; app.pump(); assert.equal(done, 1); assert.equal(app.pump(), false);
   app.ctx = null;
+});
+function checkStaff(name, voices, tune, bars = voices.map(v => app.staffBars(v.seq, tune))) {
+  voices.forEach((v, i) => {
+    v.seq.forEach((ev, idx) => {
+      const its = bars[i].flatMap(b => b.items).filter(it => it.idx === idx);
+      const drawn = its.reduce((s, it) => s + it.b, 0);
+      assert.ok(Math.abs(drawn - ev.beats) < 0.06, `${name} event ${idx}: draws ${drawn} of ${ev.beats} beats`);
+      if (ev.kind === "note") {
+        assert.equal(app.eventNames(ev, v.useMidi).map(app.casioMidi).join(), ev.midis.join(), `${name} event ${idx}: wrong pitch`);
+        its.slice(0, -1).forEach(it => assert.ok(it.tie, `${name} event ${idx}: split note is not tied`));
+        assert.equal(its.at(-1).tie, !!ev.tieJoins, `${name} event ${idx}: tie`);
+      }
+    });
+    bars[i].forEach((b, n) => assert.ok(b.items.reduce((s, it) => s + it.b, 0) <= b.len + 0.06, `${name}: bar ${n + 1} overfull`));
+  });
+  for (const width of [430, 860]) {
+    const svg = app.drawStaff(voices, tune, { width }).join("");
+    assert.ok(!/NaN|undefined|Infinity/.test(svg), `${name}: bad number in drawing`);
+    const total = voices.reduce((s, v, i) => s + bars[i].reduce((n, b) => n + b.items.length, 0), 0);
+    assert.equal((svg.match(/class='sn /g) || []).length, total, `${name}: notes missing from drawing`);
+  }
+}
+for (const [p, hands] of [["gig", "one"], ["casio", "one"], ["casio", "two"]]) check(`sheet music matches the notes of every tune (${p}, ${hands})`, () => {
+  app.setPiano(p); app.setHands(hands);
+  for (const t of app.TUNES) { app.openTune(t.id); checkStaff(t.id, app.tuneVoices(), t); }
+  app.setHands("one"); app.leaveTune();
+});
+check("two hands share the same barlines", () => {
+  app.setPiano("casio"); app.setHands("two");
+  for (const t of app.TUNES.filter(t => t.casio.twoHands)) {
+    app.openTune(t.id);
+    const [r, l] = app.tuneVoices().map(v => app.staffBars(v.seq, t).map(b => b.len).join());
+    assert.equal(r, l, t.id);
+  }
+  app.setHands("one"); app.leaveTune();
+});
+check("lesson exercises draw, fill their bars and have a finger per note", () => {
+  for (const L of app.LESSONS) for (const s of L.sections) {
+    for (const ex of [s.ex, s.ex2].filter(Boolean)) {
+      const vs = app.exerciseVoices(ex), tune = { meter: ex.meter || [4, 4] };
+      checkStaff(s.h, vs, tune);
+      vs.forEach(v => app.staffBars(v.seq, tune).forEach(b => assert.ok(Math.abs(b.items.reduce((n, it) => n + it.b, 0) - b.len) < 0.01, `${s.h}: short bar`)));
+      if (ex.fingers) assert.equal(vs[0].fingers.length, vs[0].seq.filter(n => n.kind === "note" && !n.tiedContinuation).length, s.h);
+    }
+    for (const [id] of s.open || []) assert.ok(app.TUNES.some(t => t.id === id), id);
+  }
+  for (const id of app.NOTES_DIFFER) assert.ok(app.TUNES.some(t => t.id === id), id);
+});
+check("Back closes a lesson", () => {
+  hist.length = 1; at = 0; hist[0] = null;
+  app.openLesson("fingers"); assert.equal(app.lesson, "fingers"); assert.equal(at, 1);
+  history.back(); assert.equal(app.lesson, null);
+  app.openLesson("reading"); app.leaveLesson(); assert.equal(at, 0); assert.equal(app.lesson, null);
 });
 if (failures.length) { console.error("ui FAILED\n- " + failures.join("\n- ")); process.exit(1); }
 console.log("ui ok");

@@ -116,7 +116,7 @@
   .fbar .seg{flex:0 0 auto;}
   .fgroup{color:var(--green); font-size:12px; font-weight:700;
     text-transform:uppercase; letter-spacing:.08em; margin:8px 0 2px;}
-  #focus h2{font-size:24px; font-weight:700; margin:0 0 6px; line-height:1.2;}
+  #focus h2{font-size:24px; font-weight:700; margin:0 auto 6px; line-height:1.2;}
   .startbox{
     background:var(--card); border-radius:6px; padding:12px; color:var(--bone);
     font-size:13px; line-height:1.5; margin:12px 0 4px; white-space:pre-line;
@@ -279,6 +279,43 @@
     .tempo{flex:1 1 160px;}
     .tempo input{flex:1; min-width:80px;}
   }
+  /* ---------- sheet music ---------- */
+  .viewseg{max-width:300px; margin:12px 0 0;}
+  .staffbox{background:#fff; color:#111; border-radius:6px; padding:10px 8px; margin-top:16px;}
+  .staffbox[hidden],.notes[hidden]{display:none;}
+  .staffsys svg{display:block; width:100%; height:auto;}
+  .staffbox text{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;}
+  .sn.cur{color:#0c8f3c;}
+  .sn.lh.cur{color:#1c6fd6;}
+  .staffnote{color:var(--mist); font-size:13px; line-height:1.5; margin-top:10px;}
+  .staffnote[hidden]{display:none;}
+  /* ---------- lessons ---------- */
+  #learn{
+    position:fixed; inset:0; z-index:40; background:var(--canvas); overflow-y:auto; display:none;
+    padding:env(safe-area-inset-top) calc(16px + env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+  }
+  #learn.open{display:block;}
+  #learn>*{max-width:820px; margin-left:auto; margin-right:auto;}
+  #learn h2{font-size:28px; font-weight:700; margin:8px 0 6px; line-height:1.2;}
+  #learn h3{font-size:19px; font-weight:700; margin:34px 0 6px; line-height:1.3;}
+  #learn p,#learn li{color:var(--bone); font-size:16px; line-height:1.55; margin:0 0 10px;}
+  #learn ul,#learn ol{margin:0 0 10px; padding-left:22px;}
+  #learn b{color:var(--white);}
+  #learn .pill{margin:10px 8px 0 0;}
+  .lkb{margin:14px 0;}
+  .lkb .kb{max-width:560px;}
+  .lkb .wkey.on,.lkb .bkey.on{background:var(--green);}
+  .lkb .wkey .lab{font-size:12px;}
+  .hands{display:block; width:100%; max-width:460px; height:auto; margin:10px 0; color:var(--white);}
+  .quizkeys{display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;}
+  .quizkeys button{
+    flex:1 1 44px; min-height:52px; border:0; border-radius:6px; background:var(--elev);
+    color:var(--white); font:inherit; font-size:18px; font-weight:700; cursor:pointer;
+  }
+  .quizkeys button.right{background:var(--green); color:#000;}
+  .quizkeys button.wrong{background:var(--steel); color:var(--mist);}
+  #learn .quizmsg{min-height:26px; margin-top:12px; color:var(--white);}
+  .quizstaff{max-width:300px;}
 </style>
 </head>
 <body>
@@ -317,12 +354,20 @@
     </div>
   </div>
   <div class="startbox" id="fStart"></div>
-  <a class="ytlink" id="fYt" href="#" target="_blank" rel="noopener" style="display:none">&#9654; Watch the tutorial on YouTube</a>
+  <div><a class="ytlink" id="fYt" href="#" target="_blank" rel="noopener" style="display:none">&#9654; Watch the tutorial on YouTube</a></div>
   <div class="kbwrap">
     <div class="kb" id="fKb"></div>
     <div class="kbcaption"><span id="kbLeft"></span><span class="midc" id="kbMid"></span><span id="kbRight"></span></div>
   </div>
+  <div>
+  <div class="seg viewseg" id="viewSeg" role="tablist" aria-label="Choose how notes are shown">
+    <button data-view="letters" role="tab" aria-selected="true" class="active">Letters</button>
+    <button data-view="sheet" role="tab" aria-selected="false">Sheet music</button>
+  </div>
+  </div>
+  <p class="staffnote" id="fSheetNote" hidden>Some notes in this tune don't match its printed score yet.</p>
   <div class="notes" id="fNotes"></div>
+  <div class="staffbox" id="fSheet" hidden></div>
   <div class="tip" id="fTip"></div>
   <div class="rhythmhint" id="rhythmhint">Small number under each note = beats it lasts. &#189; is quick, 2&#8211;3 is a hold.</div>
   <div class="navrow">
@@ -339,6 +384,14 @@
     <button class="ghost" id="wakeBtn">Keep screen on</button>
     <button type="button" class="resume-pill" id="autoscrollResume" hidden>Auto-scroll paused — tap to resume</button>
   </div>
+</div>
+
+<div id="learn" role="dialog" aria-modal="true" aria-labelledby="lName">
+  <div class="fbar">
+    <button class="roundbtn" id="lBack" aria-label="Back to all tunes">&#8592;</button>
+    <div class="ftitle" id="lTitle"></div>
+  </div>
+  <div id="lBody"></div>
 </div>
 
 <script>
@@ -1312,6 +1365,7 @@ function restoreTwoHandKbStart(tl){
 }
 /* One-finger strip: light the key being played, or the start key when ev is null. */
 function paintKb(ev){
+  markStaff([ev]);
   const kb = $("#fKb");
   const midi = ev ? (ev.kind==="note" ? String(ev.midi) : null) : null;
   Array.from(kb.children).forEach(k=>{
@@ -1320,10 +1374,12 @@ function paintKb(ev){
   });
 }
 function restoreKbStart(){
+  markStaff([]); staffSys = null;
   if(currentTwoHandTimeline) restoreTwoHandKbStart(currentTwoHandTimeline);
   else paintKb(null);
 }
 function paintTwoHandKb(slice){
+  if(slice) markStaff([slice.rhSpanEv, slice.lhSpanEv]);
   const keys = Array.from(document.querySelectorAll("#fKb [data-midi]"));
   if(!keys.length || !slice) return;
   const byMidi = new Map();
@@ -1806,7 +1862,7 @@ function orderedTunes(){
 function renderHome(filter){
   const f = (filter||"").trim().toLowerCase();
   homeEl.innerHTML = "";
-  let any = false;
+  let any = renderLessonCards(f);
   const allGroups = GROUPS.concat(TUNES.map(t=>t.group).filter((g,i,a)=>!GROUPS.includes(g) && a.indexOf(g)===i));
   allGroups.forEach(g=>{
     const tunes = TUNES.filter(t=>t.group===g && (!f || t.title.toLowerCase().includes(f)));
@@ -2104,7 +2160,8 @@ function renderFocus(scroll){
     if(ytUrl){ ytEl.href = ytUrl; ytEl.style.display = "inline-block"; }
     else ytEl.style.display = "none";
     if(hintEl) hintEl.textContent = "Stacked notes play together (R = green right hand, L = blue left hand). C3+G3 means press both keys at once; \u2500\u2500 means keep holding.";
-    const idx = orderedTunes().indexOf(t);
+    renderSheet(t);
+  const idx = orderedTunes().indexOf(t);
     $("#fProgress").textContent = (idx+1) + " of " + TUNES.length;
     if(scroll) setTempo(t.bpm || 100); /* keep the practice tempo when only the piano or hands change */
     updateFollowUI();
@@ -2164,6 +2221,7 @@ function renderFocus(scroll){
   else tipEl.style.display = "none";
   if(t.yt){ ytEl.href = t.yt; ytEl.style.display = "inline-block"; }
   else ytEl.style.display = "none";
+  renderSheet(t);
   const idx = orderedTunes().indexOf(t);
   $("#fProgress").textContent = (idx+1) + " of " + TUNES.length;
   if(scroll) setTempo(t.bpm || 100); /* keep the practice tempo when only the piano or hands change */
@@ -2269,6 +2327,7 @@ const resumeBtn = $("#autoscrollResume");
 if(resumeBtn){
   resumeBtn.addEventListener("click", ()=>{
     setAutoScrollHold(false);
+    if(staffCur[0]) staffCur[0].closest(".staffsys").scrollIntoView({block:"nearest", behavior:"smooth"});
     const target = currentPlayEl || document.querySelector("#fNotes .tok.cur");
     if(target && target.scrollIntoView){
       target.scrollIntoView({block:"nearest", behavior:"smooth"});
@@ -2321,6 +2380,9 @@ function leaveTune(){
 }
 $("#backBtn").addEventListener("click", leaveTune);
 if(window.addEventListener) window.addEventListener("popstate", ()=>{
+  const les = historyLesson();
+  if(les && LESSONS.some(l=>l.key===les)){ if(currentId) closeFocus(); if(les !== lessonId) showLesson(les); return; }
+  closeLesson();
   const id = historyTune();
   if(id && TUNES.some(t=>t.id===id)){ if(id !== currentId) showTune(id); }
   else if(currentId) closeFocus();
@@ -2354,11 +2416,629 @@ document.addEventListener("keydown", e=>{
   if(el && (e.key===" " || el.tagName==="INPUT")) return;
   e.preventDefault(); stepNote();
 });
+/* ============ SHEET MUSIC ============
+   Draws any tune (or lesson exercise) as standard notation, from the same
+   events that Play uses, so the page and the sound cannot disagree.
+   Staff units: 10 = one staff space; y 0 = top line, y 40 = bottom line. */
+/* Tunes checked against their cited score and found to differ from it. */
+const NOTES_DIFFER = new Set(["miraculous","diewithasmile","letitgo","hallelujah","countonme","hereiamtoworship","athousandyears","awholenewworld","overtherainbow","wellerman"]);
+const LETTERS = ["C","D","E","F","G","A","B"];
+const SHARP_NAMES = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+const NOTE_VALUES = [4,3,2,1.5,1,0.75,0.5,0.25];
+function eventNames(ev, useMidi){
+  if(!useMidi && /^[A-G][#b]?\d(\+[A-G][#b]?\d)*$/.test(ev.pitch)) return ev.pitch.split("+");
+  return ev.midis.map(m => SHARP_NAMES[m % 12] + (Math.floor(m / 12) - 1));
+}
+function parseName(n){
+  const m = n.match(/^([A-G])([#b]?)(\d)$/);
+  return { letter: m[1], acc: m[2], dia: +m[3] * 7 + LETTERS.indexOf(m[1]) };
+}
+/* Split a length into printable note values; the pieces get tied together. */
+function noteValues(beats){
+  const out = [];
+  let left = beats;
+  while(left > 0.2){
+    if(Math.abs(left - 0.33) < 0.03){ out.push({ b:left, v:0.5, trip:true }); break; }
+    if(Math.abs(left - 0.67) < 0.03){ out.push({ b:left, v:1, trip:true }); break; }
+    const v = NOTE_VALUES.find(x => x <= left + 0.04);
+    if(!v) break;
+    out.push({ b:v, v }); left -= v;
+  }
+  return out;
+}
+/* Cut events into bars. A note that crosses a barline becomes two tied notes. */
+function staffBars(seq, tune){
+  const EPS = 0.06, meter = tune.meter || [4,4], std = meter[0] * 4 / meter[1];
+  const byLine = !!tune.barMeters || LEGACY_UNMETERED.has(tune.id);
+  const bars = [];
+  let bar = null, pos = 0, line = -1;
+  const open = li => { bar = { items:[], len:(tune.barMeters && tune.barMeters[li]) || std }; bars.push(bar); pos = 0; };
+  seq.forEach((ev, idx)=>{
+    if(!bar){ open(ev.lineIdx); if(tune.pickup) bar.len = tune.pickup; }
+    else if(byLine && ev.lineIdx !== line && pos > EPS) open(ev.lineIdx);
+    line = ev.lineIdx;
+    let left = ev.beats;
+    while(left > EPS){
+      if(bar.len - pos < EPS) open(ev.lineIdx);
+      const room = bar.len - pos, take = left - room < EPS ? left : room;
+      left -= take;
+      if(ev.kind === "rest" && pos < EPS && Math.abs(take - bar.len) < EPS){
+        bar.items.push({ ev, idx, at:0, rest:true, v:4, b:take, full:true });
+      } else {
+        let at = pos;
+        const vals = noteValues(take);
+        vals.forEach((p, k)=>{
+          bar.items.push({ ev, idx, at, rest:ev.kind === "rest", v:p.v, b:p.b, trip:p.trip,
+            tie: ev.kind === "note" && (k < vals.length - 1 || left > EPS || !!ev.tieJoins),
+            first: bar.items.length === 0 || bar.items[bar.items.length - 1].ev !== ev });
+          at += p.b;
+        });
+      }
+      pos += take;
+      const q = Math.round(pos * 4) / 4;
+      if(Math.abs(pos - q) < 0.03) pos = q;
+    }
+  });
+  bars.forEach((b, i)=>{ if(i) b.items.forEach(it=>{ if(bars[i-1].items.some(p=>p.ev === it.ev)) it.first = false; }); });
+  return bars;
+}
+const CLEF_SVG = {
+  treble:"<g fill='none' stroke='currentColor' stroke-linecap='round'><path stroke-width='2.4' d='M14 34C8 34 7 24 14 22C23 20 28 32 21 38C13 44 1 39 2 27C3 14 20 7 20 -7C20 -16 14 -17 12 -8C10 2 17 34 18 49C18.5 57 8 58 8 51'/></g><circle cx='9.5' cy='51' r='3' fill='currentColor'/>",
+  bass:"<path fill='none' stroke='currentColor' stroke-width='2.8' stroke-linecap='round' d='M5 10C5 -1 21 -2 21 11C21 23 12 31 3 36'/><circle cx='6.5' cy='10.5' r='3.4' fill='currentColor'/><circle cx='26.5' cy='5' r='1.9' fill='currentColor'/><circle cx='26.5' cy='15' r='1.9' fill='currentColor'/>"
+};
+const f1 = n => Math.round(n * 10) / 10;
+function staffLine(x1, y1, x2, y2, w){
+  return `<line x1='${f1(x1)}' y1='${f1(y1)}' x2='${f1(x2)}' y2='${f1(y2)}' stroke='currentColor' stroke-width='${w || 1}'/>`;
+}
+function restSvg(x, y, v, dotted){
+  let s;
+  if(v >= 4) s = `<rect x='${f1(x-6)}' y='${y+10}' width='12' height='5' fill='currentColor'/>`;
+  else if(v >= 2) s = `<rect x='${f1(x-6)}' y='${y+15}' width='12' height='5' fill='currentColor'/>`;
+  else if(v >= 1) s = `<path d='M${f1(x-3)} ${y+6}L${f1(x+4)} ${y+15}Q${f1(x-3)} ${y+20} ${f1(x+4)} ${y+27}Q${f1(x-6)} ${y+24} ${f1(x)} ${y+34}' fill='none' stroke='currentColor' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/>`;
+  else {
+    const n = v >= 0.5 ? 1 : 2;
+    s = staffLine(x+4, y+12, x-1, y+(n === 1 ? 30 : 38), 1.6);
+    for(let k=0;k<n;k++) s += `<circle cx='${f1(x-4-k*2)}' cy='${y+14+k*10}' r='2.5' fill='currentColor'/><path d='M${f1(x-4-k*2)} ${y+16+k*10}Q${f1(x+1-k*2)} ${y+18+k*10} ${f1(x+4-k*2.6)} ${y+12+k*10}' fill='none' stroke='currentColor' stroke-width='1.6'/>`;
+  }
+  return s + (dotted ? `<circle cx='${f1(x+10)}' cy='${y+15}' r='1.8' fill='currentColor'/>` : "");
+}
+/* voices: [{seq, cls:"rh"|"lh", clef, useMidi, fingers}], top staff first. Returns one SVG string per system. */
+function drawStaff(voices, tune, opts){
+  const o = Object.assign({ width:800, letters:true, time:true }, opts);
+  const meter = tune.meter || [4,4], beamLen = meter[1] === 8 ? 1.5 : 1;
+  voices.forEach(vc=>{
+    vc.bars = staffBars(vc.seq, tune);
+    vc.bottom = vc.clef === "bass" ? 18 : 30; /* bottom line: G2 or E4 */
+    let nth = 0;
+    vc.bars.forEach(bar=>{
+      const accs = {};
+      bar.items.forEach(it=>{
+        if(it.rest) return;
+        it.heads = eventNames(it.ev, vc.useMidi).map(parseName).sort((a,b)=>a.dia-b.dia).map(p=>{
+          const shown = accs[p.dia] !== undefined ? accs[p.dia] : "";
+          const cont = !it.first || it.ev.tiedContinuation;
+          const acc = !cont && shown !== p.acc ? (p.acc || "n") : "";
+          if(!cont) accs[p.dia] = p.acc;
+          return { y: 40 - (p.dia - vc.bottom) * 5, name: p.letter + (p.acc === "#" ? "\u266f" : p.acc === "b" ? "\u266d" : ""), acc };
+        });
+        it.label = it.first && !it.ev.tiedContinuation;
+        if(it.label && vc.fingers) it.finger = vc.fingers[nth++];
+      });
+    });
+  });
+  const nBars = Math.max(...voices.map(v=>v.bars.length));
+  const cols = [];
+  for(let b=0;b<nBars;b++){
+    const at = new Map();
+    voices.forEach(vc=>(vc.bars[b] ? vc.bars[b].items : []).forEach(it=>{
+      const k = Math.round(it.at * 20);
+      at.set(k, (at.get(k) || 0) || (it.heads && it.heads.some(h=>h.acc) ? 1 : 0));
+    }));
+    const len = Math.max(...voices.map(v=>v.bars[b] ? v.bars[b].len : 0));
+    const keys = [...at.keys()].sort((a,c)=>a-c);
+    let x = 16;
+    const xs = new Map();
+    keys.forEach((k, i)=>{
+      if(at.get(k)) x += 9;
+      xs.set(k, x);
+      const dt = (i + 1 < keys.length ? keys[i+1] : len * 20) / 20 - k / 20;
+      x += dt <= 0.26 ? 21 : dt <= 0.35 ? 23 : dt <= 0.5 ? 26 : dt <= 1 ? 34 : dt <= 2 ? 46 : 60;
+    });
+    cols.push({ xs, w: x });
+  }
+  const systems = [];
+  let i = 0;
+  while(i < nBars){
+    const left = (i === 0 && o.time ? 60 : 38), room = o.width - left - 2;
+    let j = i, sum = 0;
+    while(j < nBars && (j === i || sum + cols[j].w <= room)) sum += cols[j++].w;
+    const raw = room / sum;
+    systems.push({ from:i, to:j, left, k: j === nBars && raw > 1.35 ? 1.35 : raw });
+    i = j;
+  }
+  return systems.map((sys, si)=>{
+    let y0 = 0, xEnd = sys.left;
+    const parts = [], tops = [];
+    for(let b=sys.from;b<sys.to;b++) xEnd += cols[b].w * sys.k;
+    voices.forEach((vc, vi)=>{
+      let top = -12, bot = 52;
+      const chain = [], body = [];
+      let x0 = sys.left;
+      for(let b=sys.from;b<sys.to;b++){
+        const items = vc.bars[b] ? vc.bars[b].items : [];
+        items.forEach(it=>{
+          it.x = it.full ? x0 + cols[b].w * sys.k / 2 : x0 + cols[b].xs.get(Math.round(it.at * 20)) * sys.k;
+          if(it.rest) return;
+          const ys = it.heads.map(h=>h.y);
+          it.hi = Math.min(...ys); it.lo = Math.max(...ys);
+          it.up = (it.hi + it.lo) / 2 > 20;
+          it.beam = null;
+          chain.push(it);
+        });
+        /* beams: notes shorter than a beat, joined within each beat */
+        let run = [];
+        const flush = () => {
+          if(run.length > 1){
+            const up = run.reduce((s, it)=>s + it.hi + it.lo, 0) / run.length / 2 > 20;
+            const yb = up ? Math.min(...run.map(it=>it.hi)) - 30 : Math.max(...run.map(it=>it.lo)) + 30;
+            run.forEach(it=>{ it.up = up; it.beam = yb; });
+            const sx = it => it.x + (up ? 5.4 : -5.4), dir = up ? 1 : -1;
+            const bar1 = (a, c, y) => body.push(`<rect x='${f1(a-0.7)}' y='${f1(up ? y : y-4.5)}' width='${f1(c-a+1.4)}' height='4.5' fill='currentColor'/>`);
+            bar1(sx(run[0]), sx(run[run.length-1]), yb);
+            run.forEach((it, k)=>{
+              if(it.v > 0.3) return;
+              const nx = run[k+1], pv = run[k-1];
+              if(nx && nx.v <= 0.3) bar1(sx(it), sx(nx), yb + 7 * dir);
+              else if(!(pv && pv.v <= 0.3)) bar1(sx(it) - (nx ? 0 : 7), sx(it) + (nx ? 7 : 0), yb + 7 * dir);
+            });
+          }
+          run = [];
+        };
+        let grp = -1;
+        items.forEach(it=>{
+          const g = Math.floor((it.at + 0.05) / beamLen);
+          if(it.rest || it.v >= 1 || g !== grp) flush();
+          grp = g;
+          if(!it.rest && it.v < 1) run.push(it);
+        });
+        flush();
+        /* triplet marks */
+        let tr = [], sum = 0;
+        items.forEach(it=>{
+          if(!it.trip){ tr = []; sum = 0; return; }
+          tr.push(it); sum += it.b;
+          if(Math.abs(sum - 1) < 0.06 || Math.abs(sum - 2) < 0.06){
+            const mid = (tr[0].x + tr[tr.length-1].x) / 2;
+            const hi = Math.min(...tr.map(t=>t.rest ? 0 : t.beam !== null && t.up ? t.beam : t.hi - (t.up ? 30 : 6)));
+            body.push(`<text x='${f1(mid)}' y='${f1(Math.min(hi, 0) - 4)}' font-size='11' font-style='italic' font-weight='700' text-anchor='middle' fill='currentColor'>3</text>`);
+            top = Math.min(top, hi - 16);
+            tr = []; sum = 0;
+          }
+        });
+        items.forEach(it=>{
+          let s = "";
+          const dotted = it.v === 3 || it.v === 1.5 || it.v === 0.75;
+          if(it.rest) s = restSvg(it.x, 0, it.full ? 4 : it.v, dotted);
+          else {
+            it.heads.forEach((h, k)=>{
+              const near = k > 0 && it.heads[k-1].y - h.y === 5 && !it.heads[k-1].shift;
+              h.shift = near;
+              const hx = it.x + (near ? 10.5 : 0);
+              for(let ly=50; ly<=h.y; ly+=10) s += staffLine(hx-10, ly, hx+10, ly, 1.2);
+              for(let ly=-10; ly>=h.y; ly-=10) s += staffLine(hx-10, ly, hx+10, ly, 1.2);
+              const open = it.v >= 2, rx = it.v >= 4 ? 7.4 : 6.2;
+              s += `<ellipse cx='${f1(hx)}' cy='${h.y}' rx='${rx}' ry='4.6' fill='currentColor' transform='rotate(-18 ${f1(hx)} ${h.y})'/>`;
+              if(open) s += `<ellipse cx='${f1(hx)}' cy='${h.y}' rx='${it.v >= 4 ? 3.4 : 4.8}' ry='${it.v >= 4 ? 3.6 : 2.3}' fill='#fff' transform='rotate(${it.v >= 4 ? 30 : -32} ${f1(hx)} ${h.y})'/>`;
+              if(dotted) s += `<circle cx='${f1(hx+11)}' cy='${h.y % 10 === 0 ? h.y - 5 : h.y}' r='1.9' fill='currentColor'/>`;
+              if(h.acc) s += h.acc === "#"
+                ? `<g transform='translate(${f1(it.x-13)} ${h.y})'>${staffLine(-1.7,-8,-1.7,9,1.1)}${staffLine(1.9,-9,1.9,8,1.1)}${staffLine(-4,-1.6,4.2,-4,2.4)}${staffLine(-4,4.2,4.2,1.8,2.4)}</g>`
+                : h.acc === "b"
+                ? `<path d='M${f1(it.x-16)} ${h.y-13}V${h.y+5}Q${f1(it.x-7)} ${h.y-1} ${f1(it.x-10.5)} ${h.y-3.5}Q${f1(it.x-13)} ${h.y-5} ${f1(it.x-16)} ${h.y-1}' fill='none' stroke='currentColor' stroke-width='1.6'/>`
+                : `<path d='M${f1(it.x-15)} ${h.y-10}V${h.y+4}L${f1(it.x-10)} ${h.y+2}M${f1(it.x-10)} ${h.y+10}V${h.y-4}L${f1(it.x-15)} ${h.y-2}' fill='none' stroke='currentColor' stroke-width='1.5'/>`;
+            });
+            top = Math.min(top, it.hi - 10); bot = Math.max(bot, it.lo + 10);
+            if(it.v < 4){
+              const sx = it.x + (it.up ? 5.4 : -5.4);
+              const end = it.beam !== null ? it.beam : it.up ? it.hi - 32 : it.lo + 32;
+              s += staffLine(sx, it.up ? it.lo - 1.5 : it.hi + 1.5, sx, end, 1.4);
+              top = Math.min(top, end - 4); bot = Math.max(bot, end + 4);
+              if(it.v < 1 && it.beam === null){
+                const d = it.up ? 1 : -1;
+                for(let q=0;q<(it.v <= 0.3 ? 2 : 1);q++){
+                  const e = end + q * 8 * d;
+                  s += `<path d='M${f1(sx)} ${f1(e)}Q${f1(sx+1)} ${f1(e+8*d)} ${f1(sx+7)} ${f1(e+12*d)}Q${f1(sx+10)} ${f1(e+17*d)} ${f1(sx+6)} ${f1(e+23*d)}' fill='none' stroke='currentColor' stroke-width='2'/>`;
+                }
+              }
+            }
+          }
+          body.push(`<g class='sn ${vc.cls}' data-i='${it.idx}'>${s}</g>`);
+        });
+        x0 += cols[b].w * sys.k;
+      }
+      /* ties */
+      const arc = (a, c, y, up) => {
+        const d = up ? 1 : -1, yy = y + 8 * d;
+        body.push(`<path class='tie' d='M${f1(a)} ${f1(yy)}Q${f1((a+c)/2)} ${f1(yy+9*d)} ${f1(c)} ${f1(yy)}Q${f1((a+c)/2)} ${f1(yy+6*d)} ${f1(a)} ${f1(yy)}Z' fill='currentColor'/>`);
+        top = Math.min(top, yy - 9); bot = Math.max(bot, yy + 9);
+      };
+      chain.forEach((it, k)=>{
+        const nx = chain[k+1], pv = chain[k-1];
+        if(it.tie) it.heads.forEach((h, q)=>{
+          const below = it.heads.length > 1 ? q === 0 : it.up;
+          arc(it.x + 4, nx ? nx.x - 4 : xEnd - 2, h.y, below);
+        });
+        if(!pv && (it.ev.tiedContinuation || !it.first)) it.heads.forEach((h, q)=>{
+          arc(it.x - 18, it.x - 4, h.y, it.heads.length > 1 ? q === 0 : it.up);
+        });
+      });
+      if(vc.fingers){
+        chain.forEach(it=>{ if(it.finger) body.push(`<text class='finger' x='${f1(it.x)}' y='${f1(top-3)}' font-size='13' font-weight='700' text-anchor='middle' fill='#0c6b2f'>${it.finger}</text>`); });
+        top -= 16;
+      }
+      if(o.letters){
+        let deep = 1;
+        chain.forEach(it=>{
+          if(!it.label) return;
+          deep = Math.max(deep, it.heads.length);
+          it.heads.slice().reverse().forEach((h, q)=> body.push(`<text class='nm' x='${f1(it.x)}' y='${f1(bot + 11 + q * 12)}' font-size='11' font-weight='600' text-anchor='middle' fill='#555'>${h.name}</text>`));
+        });
+        bot += 3 + deep * 12;
+      }
+      const oy = y0 - top;
+      let frame = "";
+      for(let l=0;l<5;l++) frame += staffLine(0, l*10, xEnd, l*10, 0.9);
+      frame += `<g transform='translate(4 0)'>${CLEF_SVG[vc.clef]}</g>`;
+      if(si === 0 && o.time) frame += `<text x='47' y='19' font-size='25' font-weight='800' text-anchor='middle' fill='currentColor'>${meter[0]}</text><text x='47' y='39' font-size='25' font-weight='800' text-anchor='middle' fill='currentColor'>${meter[1]}</text>`;
+      parts.push(`<g transform='translate(0 ${f1(oy)})'>${frame}${body.join("")}</g>`);
+      tops.push(oy);
+      y0 = oy + bot + (vi < voices.length - 1 ? 8 : 0);
+    });
+    const yTop = tops[0], yBot = tops[tops.length-1] + 40;
+    let bl = "", bx = sys.left;
+    if(voices.length > 1) bl += staffLine(0.6, yTop, 0.6, yBot, 1.4);
+    for(let b=sys.from;b<sys.to;b++){
+      bx += cols[b].w * sys.k;
+      if(b === nBars - 1 && o.end !== false) bl += staffLine(bx-5, yTop, bx-5, yBot, 1) + staffLine(bx-1.5, yTop, bx-1.5, yBot, 3);
+      else bl += staffLine(bx-0.5, yTop, bx-0.5, yBot, 1);
+    }
+    if(si > 0) bl += `<text x='0' y='${f1(yTop-22)}' font-size='10' fill='#777'>${sys.from + (tune.pickup ? 0 : 1)}</text>`;
+    const pad = si > 0 ? Math.max(0, 32 - yTop) : 2;
+    return `<svg viewBox='0 ${f1(-pad)} ${f1(o.width)} ${f1(y0 + pad + 4)}' role='img' aria-label='${o.label || "Sheet music"}, bars ${sys.from+1} to ${sys.to}'>${parts.join("")}${bl}</svg>`;
+  });
+}
+function clefFor(seq){
+  const ms = seq.filter(n=>n.kind === "note").map(n=>n.midi).sort((a,b)=>a-b);
+  return ms.length && ms[ms.length >> 1] < 55 ? "bass" : "treble";
+}
+let sheetOn = localStorage.getItem("pianoSheetsView") === "sheet";
+let staffEls = new Map(), staffSys = null, staffCur = [];
+function tuneVoices(){
+  const tl = currentTwoHandTimeline;
+  if(tl) return [{ seq:tl.rhSeq, cls:"rh", clef:"treble" }, { seq:tl.lhSeq, cls:"lh", clef:clefFor(tl.lhSeq) }];
+  return [{ seq:currentSeq, cls:"rh", clef:clefFor(currentSeq), useMidi:piano === "gig" }];
+}
+/* Fill a white box with systems; returns Map(event -> its drawn notes). */
+function mountStaff(box, voices, tune, opts){
+  const width = Math.max(430, Math.min(900, (box.clientWidth || 800) * 1.05));
+  box.innerHTML = "";
+  const map = new Map();
+  drawStaff(voices, tune, Object.assign({ width }, opts)).forEach(svg=>{
+    const d = document.createElement("div");
+    d.className = "staffsys"; d.innerHTML = svg;
+    box.appendChild(d);
+    if(!d.querySelectorAll) return;
+    d.querySelectorAll(".sn").forEach(g=>{
+      const vc = voices.find(v=>g.classList.contains(v.cls)), ev = vc && vc.seq[+g.dataset.i];
+      if(!ev) return;
+      if(!map.has(ev)) map.set(ev, []);
+      map.get(ev).push(g);
+    });
+  });
+  return map;
+}
+function renderSheet(t){
+  document.querySelectorAll("#viewSeg button").forEach(b=>{
+    const on = (b.dataset.view === "sheet") === sheetOn;
+    b.classList.toggle("active", on); b.setAttribute("aria-selected", on ? "true" : "false");
+  });
+  const box = $("#fSheet");
+  $("#fNotes").hidden = sheetOn; box.hidden = !sheetOn;
+  $("#fSheetNote").hidden = !(sheetOn && NOTES_DIFFER.has(t.id));
+  staffEls = new Map(); staffSys = null; staffCur = [];
+  box.innerHTML = "";
+  if(!sheetOn) return;
+  $("#rhythmhint").textContent = "Drawn from this app's own notes, with letter names underneath. Sharps and flats are marked beside the notes, once per bar, instead of in a key signature.";
+  staffEls = mountStaff(box, tuneVoices(), t, { label: t.title.replace(/[&<>'"]/g, "") });
+}
+function markStaff(evs){
+  staffCur.forEach(g=>g.classList.remove("cur"));
+  staffCur = [];
+  if(!sheetOn) return;
+  evs.forEach(ev=>{ if(ev) staffCur.push(...(staffEls.get(ev) || [])); });
+  staffCur.forEach(g=>g.classList.add("cur"));
+  const sys = staffCur[0] && staffCur[0].closest(".staffsys");
+  if(sys && sys !== staffSys && !autoScrollHold){ staffSys = sys; sys.scrollIntoView({block:"nearest", behavior:"smooth"}); }
+}
+function setView(v){
+  stopPlayback();
+  sheetOn = v === "sheet";
+  localStorage.setItem("pianoSheetsView", sheetOn ? "sheet" : "letters");
+  follow = false; noteIdx = -1;
+  if(currentId) renderFocus(false);
+}
+document.querySelectorAll("#viewSeg button").forEach(b=> b.addEventListener("click", ()=> setView(b.dataset.view)));
+$("#fSheet").addEventListener("click", ()=>{ if(follow) stepNote(); });
+
+/* ============ LESSONS ============
+   Sections: {h, html, kb, hands, ex, quiz, open}. ex is a playable exercise in the
+   same token format as TUNES. Exercises are scales, drills or public-domain tunes. */
+const LESSONS = [
+{ key:"reading", title:"Reading notes", sub:"Staff, clefs, beats, sharps and a note quiz", icon:"treble",
+  intro:"Go through one step at a time. Press Listen, watch the notes light up, then play it yourself.",
+  sections:[
+  { h:"1. Up the page is up the keyboard", html:"<p>Music is written on a <b>staff</b> of five lines. Each line and each space is one white key. Moving up one step on the page means one white key to the right.</p>",
+    ex:{ lines:["C4 D4 E4 F4","G4 A4 B4 C5"], speed:84 } },
+  { h:"2. Find middle C", html:"<p>Middle C is the white key just to the left of the pair of black keys nearest the middle of the piano. In the <b>treble clef</b>, it sits on its own short line below the staff.</p>",
+    kb:{ on:{60:"C"} }, ex:{ lines:["C4:4"], speed:84 } },
+  { h:"3. Learn three landmarks first", html:"<p>You don't need to memorise every note at once. Learn these three, then count up or down from the nearest one.</p><ul><li><b>Middle C</b>: the short line below the staff</li><li><b>G</b>: the second line up, which the treble clef curls around</li><li><b>High C</b>: the second space from the top</li></ul>",
+    kb:{ on:{60:"C",67:"G",72:"C"} }, ex:{ lines:["C4 G4 C5 G4"], speed:72 } },
+  { h:"4. Lines and spaces", html:"<p>From bottom to top, the <b>spaces</b> spell F A C E. The <b>lines</b> are E G B D F.</p>",
+    ex:{ lines:["F4 A4 C5 E5"], speed:72 }, ex2:{ lines:["E4 G4 B4 D5","F5:4"], speed:72 } },
+  { h:"5. How long each note lasts", html:"<p>The shape of a note shows its length in beats. The small numbers in the letter view show the same lengths.</p><ul><li><b>Whole note</b>, open with no stem: 4 beats</li><li><b>Half note</b>, open with a stem: 2 beats</li><li><b>Quarter note</b>, filled with a stem: 1 beat</li><li><b>Eighth note</b>, filled with a flag or beam: half a beat</li></ul><p>Tap your foot steadily and count the beats aloud as you listen.</p>",
+    ex:{ lines:["G4:4","G4:2 G4:2","G4 G4 G4 G4","G4:0.5 G4:0.5 G4:0.5 G4:0.5 G4:0.5 G4:0.5 G4:0.5 G4:0.5"], speed:84 } },
+  { h:"6. Dots, ties and rests", html:"<p>A <b>dot</b> adds half of the note's length, so a dotted half note is 3 beats. A <b>tie</b> is a curve joining two notes of the same pitch: press once and hold for both. A <b>rest</b> is silence, and you still count it.</p>",
+    ex:{ lines:["E4:3 E4","G4:4~","G4:2 R:2","C4 R C4:2"], speed:92 } },
+  { h:"7. Bars and time signatures", html:"<p>Vertical lines split the music into <b>bars</b>. The two numbers at the start are the time signature. The top one is how many beats are in each bar, and the bottom one is the kind of note that gets a beat (4 means a quarter note).</p><p>In 3/4, count \"<b>1</b> 2 3\". In 4/4, count \"<b>1</b> 2 3 4\". Lean slightly on beat 1.</p>",
+    ex:{ lines:["C4 E4 G4","E4:3","D4 F4 A4","G4:3"], meter:[3,4], speed:104 } },
+  { h:"8. Sharps and flats", html:"<p>A <b>sharp</b> (\u266f) means the very next key to the right. A <b>flat</b> (\u266d) means the very next key to the left. Usually that is a black key. A <b>natural</b> (\u266e) cancels either one. A sharp or flat lasts until the end of its bar.</p><p>Printed music often puts sharps or flats at the start of every line instead. That is a <b>key signature</b>, and it applies to every note with that letter. This app marks them beside the notes, so you don't have to remember.</p>",
+    ex:{ lines:["F4 F#4 G4:2","B4 Bb4 A4:2"], speed:84 } },
+  { h:"9. The bass clef", html:"<p>Low notes, usually for the left hand, use the <b>bass clef</b>. Its two dots sit around the <b>F</b> line. Middle C is on a short line above this staff.</p>",
+    ex:{ lines:["C3 D3 E3 F3","G3 A3 B3 C4"], clef:"bass", speed:84 } },
+  { h:"10. Note quiz", html:"<p>Name the note. Use the nearest landmark and count from it. Two minutes a day works better than one long session.</p>", quiz:true },
+  { h:"11. Read a real tune", html:"<p>Play this from the staff, without the letter names. Then open a song and choose <b>Sheet music</b>.</p>",
+    ex:{ lines:["E4 D4 C4 D4","E4 E4 E4:2","D4 D4 D4:2","E4 G4 G4:2"], letters:false, speed:92 }, open:[["mary","Mary Had a Little Lamb"],["hotcross","Hot Cross Buns"]] }
+  ] },
+{ key:"fingers", title:"Playing with all your fingers", sub:"Finger numbers, scales, chords and two hands", glyph:"5", 
+  intro:"The green numbers above the notes tell you which finger to use. Start slower than feels necessary.",
+  sections:[
+  { h:"1. Number your fingers", html:"<p>Both thumbs are 1 and both little fingers are 5. This never changes, so the two hands mirror each other.</p>", hands:true },
+  { h:"2. Set up your hand", html:"<ul><li>Sit so your forearms are level with the keys.</li><li>Curve your fingers as if you were holding a small ball.</li><li>Play on your fingertips. The thumb plays on its side.</li><li>Keep your wrists loose and your shoulders down.</li></ul><p>If anything hurts or feels tight, stop and shake your hand out.</p>" },
+  { h:"3. Five fingers, five keys", html:"<p>Put your right thumb on middle C and rest one finger on each of the next four white keys. Each finger keeps its own key, so your hand doesn't move.</p>",
+    kb:{ on:{60:"1",62:"2",64:"3",65:"4",67:"5"} }, ex:{ lines:["C4 D4 E4 F4","G4 F4 E4 D4","C4:4"], fingers:"1 2 3 4 5 4 3 2 1", speed:72 } },
+  { h:"4. Make the notes join", html:"<p>Let one key come up exactly as the next goes down. That smooth sound is called <b>legato</b>. Fingers 4 and 5 are weaker, so give them extra slow practice.</p>",
+    ex:{ lines:["C4 E4 D4 F4","E4 G4 F4 D4","C4:4"], fingers:"1 3 2 4 3 5 4 2 1", speed:66 } },
+  { h:"5. A tune in one position", html:"<p>This is the theme from Beethoven's Ode to Joy. It needs all five fingers and no hand movement.</p>",
+    ex:{ lines:["E4 E4 F4 G4","G4 F4 E4 D4","C4 C4 D4 E4","E4:1.5 D4:0.5 D4:2"], fingers:"3 3 4 5 5 4 3 2 1 1 2 3 3 2 2", speed:84 } },
+  { h:"6. Pass the thumb under", html:"<p>A scale has eight notes and you have five fingers. After finger 3, tuck your thumb <b>under</b> your hand to reach F. Coming down, cross finger 3 <b>over</b> your thumb to reach E.</p><p>Practise only E to F and back until it is smooth. Then play the whole scale.</p>",
+    ex:{ lines:["C4 D4 E4 F4","G4 A4 B4 C5","C5 B4 A4 G4","F4 E4 D4 C4"], fingers:"1 2 3 1 2 3 4 5 5 4 3 2 1 3 2 1", speed:66 } },
+  { h:"7. Left hand scale", html:"<p>Going up, the left hand starts on finger 5. After the thumb plays G, cross finger 3 over it to reach A.</p>",
+    ex:{ lines:["C3 D3 E3 F3","G3 A3 B3 C4"], fingers:"5 4 3 2 1 3 2 1", clef:"bass", speed:66 } },
+  { h:"8. Choosing fingers for any song", html:"<ol><li>Look at the next few notes and find the lowest and highest.</li><li>If they fit within five white keys, put your thumb on the lowest and leave your hand there.</li><li>If they don't fit, move your hand during a rest or a long note.</li><li>If there is no gap, pass the thumb under or cross over it.</li><li>Keep your thumb and little finger off the black keys when you can.</li><li>Write the numbers down and use the same fingers every time.</li></ol>" },
+  { h:"9. Chords", html:"<p>A <b>chord</b> is several notes at once. Play C, E and G with fingers 1, 3 and 5. First play them one at a time, then press all three together so they sound as one.</p>",
+    ex:{ lines:["C4 E4 G4 E4","C4+E4+G4:4"], fingers:"1 3 5 3 1\u00b73\u00b75", speed:76 } },
+  { h:"10. Put two hands together", html:"<p>Learn each hand alone until it is easy. Then put them together at half speed. The left hand holds two notes while the right hand plays the tune.</p><p>Where the notes line up on the page, press them at the same moment.</p>",
+    ex:{ lines:["C4 D4 E4 F4","G4 F4 E4 D4","C4:4"], lh:["C3+G3:4","B2+G3:4","C3+G3:4"], fingers:"1 2 3 4 5 4 3 2 1", speed:60 },
+    open:[["hotcross","Hot Cross Buns, two hands",1],["twinkle","Twinkle, Twinkle, two hands",1]] },
+  { h:"11. A 15-minute practice plan", html:"<ol><li><b>2 minutes:</b> five-finger pattern, each hand alone.</li><li><b>3 minutes:</b> C major scale, slowly.</li><li><b>8 minutes:</b> one short part of a song. Two bars is enough. Play it slowly, and speed up only after three clean tries in a row.</li><li><b>2 minutes:</b> play something you already enjoy.</li></ol><p>In any song, drag the <b>Tempo</b> slider down to practise slowly.</p>" }
+  ] }
+];
+const learnEl = $("#learn");
+let lessonId = null, lessonStop = null;
+function exerciseVoices(ex){
+  const mk = lines => buildSequence({ lines: lines.map(l=>[l,""]) }, "casio");
+  const out = [{ seq:mk(ex.lines), cls:"rh", clef:ex.clef || "treble", fingers: ex.fingers ? ex.fingers.split(" ") : null }];
+  if(ex.lh) out.push({ seq:mk(ex.lh), cls:"lh", clef:"bass" });
+  return out;
+}
+function stopLesson(){ if(lessonStop){ const f = lessonStop; lessonStop = null; f(); } }
+function playExercise(ex, voices, map, btn){
+  const was = lessonStop && lessonStop.btn === btn;
+  stopLesson(); stopPlayback();
+  if(was || !ensureAudio()) return;
+  const beat = 60 / (ex.speed || 80), at = new Map();
+  let end = 0;
+  voices.forEach(vc=>{
+    let b = 0;
+    vc.seq.forEach(ev=>{
+      const k = Math.round(b * 1000);
+      if(!at.has(k)) at.set(k, []);
+      at.get(k).push(ev); b += ev.beats;
+    });
+    end = Math.max(end, b);
+  });
+  const lit = new Map(); /* one lit event per voice */
+  const paint = () => { map.forEach((gs, ev)=> gs.forEach(g=>g.classList.toggle("cur", [...lit.values()].includes(ev)))); };
+  const events = [...at.keys()].sort((a,b)=>a-b).map(k=>({
+    at: k / 1000 * beat,
+    sound: when => at.get(k).forEach(ev=>{
+      if(ev.kind !== "note" || ev.tiedContinuation) return;
+      ev.midis.forEach(m=> playToneAt(m, when, ev.totalBeats * beat, { inst:"casio", vel:0.8 / Math.pow(ev.midis.length, 0.35), legato:false }));
+    }),
+    show: () => { voices.forEach((vc, i)=> at.get(k).forEach(ev=>{ if(vc.seq.includes(ev)) lit.set(i, ev); })); paint(); }
+  }));
+  btn.textContent = "Stop";
+  const reset = () => { stopPlayback(); lit.clear(); paint(); btn.textContent = "Listen"; };
+  reset.btn = btn;
+  lessonStop = reset;
+  runPlayback(events, end * beat, stopLesson);
+}
+function el(tag, cls, html){
+  const e = document.createElement(tag);
+  if(cls) e.className = cls;
+  if(html) e.innerHTML = html;
+  return e;
+}
+function lessonKeyboard(on){
+  const wrap = el("div", "lkb"), kb = el("div", "kb"), whites = 8;
+  for(let i=1;i<=whites;i++){
+    const midi = 60 + Math.floor((i-1)/7)*12 + SEMI[LETTERS[(i-1)%7]];
+    const w = el("div", "wkey" + (on[midi] ? " on" : ""));
+    if(on[midi]) w.appendChild(el("div", "lab", on[midi]));
+    kb.appendChild(w);
+    if([0,1,3,4,5].includes((i-1)%7) && i < whites){
+      const b = el("div", "bkey");
+      b.style.left = (i/whites*100) + "%"; b.style.width = (100/whites*0.62) + "%";
+      kb.appendChild(b);
+    }
+  }
+  wrap.appendChild(kb);
+  return wrap;
+}
+/* Right hand from above: thumb on the left. The left hand is its mirror image. */
+function handsSvg(){
+  const F = [[32,72,16,54,-44],[36,34,15,66,-8],[56,22,15,76,0],[76,30,15,68,7],[95,48,13,52,16]];
+  const hand = (ox, flip) => {
+    const X = x => ox + (flip ? 120 - x : x);
+    let s = `<rect x='${flip ? ox+16 : ox+30}' y='88' width='74' height='58' rx='24' fill='currentColor'/>`, t = "";
+    F.forEach(([x,y,w,h,r], i)=>{
+      const cx = X(x + w/2), a = flip ? -r : r;
+      s += `<rect x='${cx-w/2}' y='${y}' width='${w}' height='${h}' rx='${w/2}' fill='currentColor' transform='rotate(${a} ${cx} ${y+h})'/>`;
+      const rad = a * Math.PI / 180, d = h - 9;
+      t += `<text x='${f1(cx + Math.sin(rad)*d)}' y='${f1(y + h - Math.cos(rad)*d + 4.5)}' font-size='13' font-weight='800' text-anchor='middle' fill='#000'>${i+1}</text>`;
+    });
+    return s + t;
+  };
+  return `<svg class='hands' viewBox='0 0 300 172' role='img' aria-label='Left hand and right hand from above. Thumbs are 1 and little fingers are 5.'>${hand(10,true)}${hand(165,false)}<text x='66' y='166' font-size='13' text-anchor='middle' fill='#b3b3b3'>Left hand</text><text x='232' y='166' font-size='13' text-anchor='middle' fill='#b3b3b3'>Right hand</text></svg>`;
+}
+function buildQuiz(root){
+  const POOL = { treble:["C4","D4","E4","F4","G4","A4","B4","C5","D5","E5","F5","G5"], bass:["F2","G2","A2","B2","C3","D3","E3","F3","G3","A3","B3","C4"] };
+  let clef = "treble", note = null, right = 0, asked = 0, missed = false;
+  const seg = el("div", "seg handseg"), box = el("div", "staffbox quizstaff"), keys = el("div", "quizkeys"), msg = el("p", "quizmsg");
+  msg.setAttribute("aria-live", "polite");
+  const next = () => {
+    let n;
+    do { n = POOL[clef][Math.floor(Math.random() * POOL[clef].length)]; } while(n === note);
+    note = n; missed = false;
+    box.innerHTML = "";
+    const seq = buildSequence({ lines:[[note + ":4", ""]] }, "casio");
+    const d = el("div", "staffsys", drawStaff([{ seq, cls:"rh", clef }], { meter:[4,4] }, { width:150, letters:false, time:false, end:false, label:"Quiz note" })[0]);
+    box.appendChild(d);
+    Array.from(keys.children).forEach(b=>{ b.className = ""; b.disabled = false; });
+  };
+  LETTERS.forEach(l=>{
+    const b = el("button", "", l);
+    b.addEventListener("click", ()=>{
+      if(l !== note[0]){
+        missed = true; b.className = "wrong"; b.disabled = true;
+        msg.textContent = "Not " + l + ". Count from the nearest landmark and try again.";
+        return;
+      }
+      asked++; if(!missed) right++;
+      b.className = "right";
+      Array.from(keys.children).forEach(k=>{ k.disabled = true; });
+      msg.textContent = "Yes, " + l + ". " + right + " of " + asked + " right first time.";
+      if(ensureAudio()) playToneAt(casioMidi(note), audioCtx.currentTime + 0.02, 0.8, { inst:"casio", vel:0.8, legato:false });
+      setTimeout(()=>{ if(lessonId === "reading") next(); }, 900);
+    });
+    keys.appendChild(b);
+  });
+  ["treble","bass"].forEach(c=>{
+    const b = el("button", c === clef ? "active" : "", c === "treble" ? "Treble clef" : "Bass clef");
+    b.addEventListener("click", ()=>{
+      clef = c; right = asked = 0; msg.textContent = "";
+      Array.from(seg.children).forEach(k=>k.classList.toggle("active", k === b));
+      next();
+    });
+    seg.appendChild(b);
+  });
+  [seg, box, keys, msg].forEach(x=>root.appendChild(x));
+  next();
+}
+function renderLesson(L){
+  const body = $("#lBody"); body.innerHTML = "";
+  $("#lTitle").textContent = L.title;
+  const h2 = el("h2"); h2.id = "lName"; h2.textContent = L.title; body.appendChild(h2);
+  body.appendChild(el("p", "", L.intro));
+  L.sections.forEach(s=>{
+    const sec = el("div", "lsec");
+    sec.appendChild(el("h3", "", s.h));
+    sec.appendChild(el("div", "", s.html));
+    body.appendChild(sec);
+    if(s.hands) sec.appendChild(el("div", "", handsSvg()));
+    if(s.kb) sec.appendChild(lessonKeyboard(s.kb.on));
+    [s.ex, s.ex2].filter(Boolean).forEach(ex=>{
+      const voices = exerciseVoices(ex), box = el("div", "staffbox"), btn = el("button", "pill green", "Listen");
+      sec.appendChild(box);
+      const map = mountStaff(box, voices, { meter: ex.meter || [4,4] }, { letters: ex.letters !== false, label: s.h });
+      btn.addEventListener("click", ()=> playExercise(ex, voices, map, btn));
+      sec.appendChild(btn);
+    });
+    if(s.quiz) buildQuiz(sec);
+    (s.open || []).forEach(([id, label, two])=>{
+      const b = el("button", "pill", "Open " + label);
+      b.addEventListener("click", ()=>{
+        closeLesson();
+        if(two){ setPiano("casio"); setHands("two"); }
+        setHistoryTune(id, true); showTune(id);
+      });
+      sec.appendChild(b);
+    });
+  });
+}
+function historyLesson(){
+  try{ return (history.state && history.state.lesson) || null; }catch(e){ return null; }
+}
+function showLesson(id){
+  stopLesson(); stopPlayback();
+  lessonId = id;
+  learnEl.classList.add("open");
+  document.body.style.overflow = "hidden";
+  renderLesson(LESSONS.find(l=>l.key === id));
+  learnEl.scrollTop = 0;
+  setHomeInert(true);
+  const back = $("#lBack"); if(back && back.focus) back.focus({preventScroll:true});
+}
+function openLesson(id){
+  try{ history.pushState({lesson:id}, ""); }catch(e){}
+  showLesson(id);
+}
+function closeLesson(){
+  if(!lessonId) return;
+  stopLesson(); stopPlayback();
+  lessonId = null;
+  learnEl.classList.remove("open");
+  document.body.style.overflow = "";
+  $("#lBody").innerHTML = "";
+  setHomeInert(false);
+}
+function leaveLesson(){
+  if(!lessonId) return;
+  closeLesson();
+  if(historyLesson()) history.back();
+}
+$("#lBack").addEventListener("click", leaveLesson);
+document.addEventListener("keydown", e=>{ if(lessonId && e.key === "Escape") leaveLesson(); });
+/* Redraw for the new width when the screen is turned. */
+let resizeTimer = null, lastWidth = window.innerWidth;
+if(window.addEventListener) window.addEventListener("resize", ()=>{
+  if(window.innerWidth === lastWidth) return;
+  lastWidth = window.innerWidth;
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(()=>{
+    const t = currentId && TUNES.find(x=>x.id === currentId);
+    if(t && sheetOn) renderSheet(t);
+    if(lessonId){ stopLesson(); const top = learnEl.scrollTop; renderLesson(LESSONS.find(l=>l.key === lessonId)); learnEl.scrollTop = top; }
+  }, 200);
+});
+function renderLessonCards(f){
+  const list = LESSONS.filter(l=>!f || ("learn lesson tutorial " + l.title + " " + l.sub).toLowerCase().includes(f));
+  if(!list.length) return false;
+  const sec = document.createElement("section"), grid = el("div", "grid");
+  sec.appendChild(el("div", "sechead", "<h2>Learn</h2><div class='count'>" + list.length + (list.length === 1 ? " lesson" : " lessons") + "</div>"));
+  list.forEach(l=>{
+    const c = el("button", "card", "<div class='tile'><div class='glyph dim'>" + (l.icon ? "<svg viewBox='-2 -20 32 80' width='46' height='115' aria-hidden='true'>" + CLEF_SVG[l.icon] + "</svg>" : l.glyph) + "</div></div><p class='cardtitle'>" + l.title + "</p><p class='cardsub'>" + l.sub + "</p>");
+    c.addEventListener("click", ()=> openLesson(l.key));
+    grid.appendChild(c);
+  });
+  sec.appendChild(grid); homeEl.appendChild(sec);
+  return true;
+}
 syncSegs();
 syncHandSeg();
 renderHome("");
 /* Reloading with a tune open brings it back. */
 if(TUNES.some(t=>t.id===historyTune())) showTune(historyTune());
+else if(LESSONS.some(l=>l.key===historyLesson())) showLesson(historyLesson());
 </script>
 </body>
 </html>

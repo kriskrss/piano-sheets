@@ -97,7 +97,7 @@ function makeEl(tag = "div") {
 const scriptMatch = html.match(/<script>([\s\S]*?)<\/script>/);
 assert.ok(scriptMatch, "missing <script> block");
 const domMap = new Map();
-for (const id of ["home","focus","fTitle","fGroup","fName","fFlag","handSeg","fStart","fKb","kbLeft","kbMid","kbRight","fNotes","fTip","fYt","rhythmhint","fProgress","tempoRange","tempoVal","playBtn","followBtn","nextNoteBtn","resetBtn","wakeBtn","backBtn","prevTune","nextTune","searchInput"]) {
+for (const id of ["fSheet","fSheetNote","learn","lBack","lBody","lTitle","home","focus","fTitle","fGroup","fName","fFlag","handSeg","fStart","fKb","kbLeft","kbMid","kbRight","fNotes","fTip","fYt","rhythmhint","fProgress","tempoRange","tempoVal","playBtn","followBtn","nextNoteBtn","resetBtn","wakeBtn","backBtn","prevTune","nextTune","searchInput"]) {
   domMap.set("#" + id, makeEl(id === "tempoRange" ? "input" : "div"));
 }
 domMap.get("#tempoRange").min = "36";
